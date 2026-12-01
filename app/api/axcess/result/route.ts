@@ -15,7 +15,7 @@ export async function GET(req: Request) {
   const token = url.searchParams.get("order") ?? "";
   const done = (status: string, code?: string) =>
     NextResponse.redirect(
-      `${baseUrl(req)}/checkout/done?status=${status}${code ? `&code=${encodeURIComponent(code)}&t=${encodeURIComponent(token)}` : ""}${docs ? `&docs=${encodeURIComponent(docs)}` : ""}${reason && !["success", "review"].includes(status) ? `&reason=${encodeURIComponent(reason)}` : ""}`,
+      `${baseUrl(req)}/checkout/done?status=${status}${code ? `&code=${encodeURIComponent(code)}` : ""}${token ? `&t=${encodeURIComponent(token)}` : ""}${docs ? `&docs=${encodeURIComponent(docs)}` : ""}${reason && !["success", "review"].includes(status) ? `&reason=${encodeURIComponent(reason)}` : ""}`,
     );
 
   let order;

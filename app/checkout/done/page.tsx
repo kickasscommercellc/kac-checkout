@@ -29,7 +29,7 @@ const Icon = ({ k }: { k: keyof typeof Ico }) => (
 
 const DEMO = {
   confirmationCode: "DEMO-123456", amount: 178, currency: "USD", provider: "axcess" as const, vendor: "demo", expiresAt: 0,
-  d: { title: "Sunset Sail & Snorkel", date: "2026-12-12", startTime: "16:30", pax: 2, durationMin: 150, email: "you@example.com", firstname: "Demo", surname: "Guest", country: "US" as string, meeting: { name: "Harbour Village Marina", address: "Kaya Gobernador N. Debrot, Kralendijk, Bonaire", lat: 12.1636, lng: -68.2797 } },
+  d: { activityId: "842117" as string | undefined, title: "Sunset Sail & Snorkel", date: "2026-12-12", startTime: "16:30", pax: 2, durationMin: 150, email: "you@example.com", firstname: "Demo", surname: "Guest", country: "US" as string, meeting: { name: "Harbour Village Marina", address: "Kaya Gobernador N. Debrot, Kralendijk, Bonaire", lat: 12.1636, lng: -68.2797 } },
 };
 
 const WHATSAPP = process.env.SUPPORT_WHATSAPP?.replace(/[^\d]/g, "") || "";
@@ -63,6 +63,10 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
     actions.push(apple ? { label: "Calendar", icon: "calendar", href: demo ? "#" : `/api/calendar?t=${encodeURIComponent(t!)}` } : { label: "Calendar", icon: "calendar", href: googleCalendarUrl(d, code), ext: true });
     if (dir) actions.push({ label: "Directions", icon: "directions", href: dir, ext: true });
   }
+  // "Try again": terug naar dezelfde activiteit en datum (gastgegevens staan nog in de browser).
+  const od = o?.d;
+  const retryUrl = od?.activityId ? `/book/${encodeURIComponent(od.activityId)}?date=${encodeURIComponent(od.date)}` : "https://www.kickasscommerce.com";
+
   // Terugkeer-URL na een upsell-betaling (zelfde pagina, zonder oude added/addfail).
   const back = "/checkout/done?" + new URLSearchParams(Object.entries(sp).filter(([k, v]) => typeof v === "string" && k !== "added" && k !== "addfail") as [string, string][]).toString();
   const money = o ? new Intl.NumberFormat("en-US", { style: "currency", currency: o.currency }).format(o.amount) : "";
@@ -165,7 +169,7 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
 
         <div className={paid ? "kac-c1-help" : "kac-done-help"}>
           {!paid && (
-            <a className="kac-done-btn primary" href="javascript:history.go(-2)">Try again</a>
+            <a className="kac-done-btn primary" href={retryUrl}>Try again</a>
           )}
           {paid && <span>Questions?</span>}
           {wa && <a className={paid ? "" : "kac-done-btn wa"} href={wa} target="_blank" rel="noopener">WhatsApp us</a>}

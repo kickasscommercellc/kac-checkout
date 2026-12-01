@@ -18,6 +18,7 @@ export interface Order {
 
 /** Weergavegegevens voor de bevestigingspagina (geen betaalgegevens). */
 export interface Display {
+  activityId?: string;
   title: string;
   date: string; // YYYY-MM-DD
   startTime?: string; // HH:mm

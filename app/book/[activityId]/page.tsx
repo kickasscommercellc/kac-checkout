@@ -48,7 +48,10 @@ export default function Book() {
         if (j.visitorCountry) setC((x) => ({ ...x, country: String(j.visitorCountry).toUpperCase() }));
         const def = j.categories.find((x) => x.isDefault) ?? j.categories[0];
         if (def) setPax({ [def.id]: 1 });
-        if (j.slots[0]) { const d0 = j.slots[0].date; const ds = j.slots.filter((s: Slot) => s.date === d0); setMonth(d0.slice(0, 7)); setDate(d0); setSlotId(ds.length === 1 ? ds[0].startTimeId : null); }
+        // ?date=YYYY-MM-DD (bijv. na "Try again" vanaf de bevestigingspagina) voorselecteren als die datum beschikbaar is.
+        const want = new URLSearchParams(window.location.search).get("date");
+        const first = (want && j.slots.find((x: Slot) => x.date === want)) || j.slots[0];
+        if (first) { const d0 = first.date; const ds = j.slots.filter((s: Slot) => s.date === d0); setMonth(d0.slice(0, 7)); setDate(d0); setSlotId(ds.length === 1 ? ds[0].startTimeId : null); }
       })
       .catch((e) => setLoadErr(e.message || "Kon de activiteit niet laden"));
     try { const saved = JSON.parse(localStorage.getItem("kac_guest") || "null"); if (saved) setC((x) => ({ ...x, ...saved, terms: false })); } catch {}
@@ -151,7 +154,7 @@ export default function Book() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           method: m, travelDate: slot.date,
-          display: { title: info.title, date: slot.date, startTime: slot.startTime, pax: paxCount, durationMin: info.durationMin ?? undefined, meeting: info.meetingPoint ?? null, email: c.email.trim(), firstname: c.firstname.trim(), surname: c.surname.trim(), country: (c.country || "NL").toUpperCase(), phone: c.phone.replace(/[\s-]/g, "") },
+          display: { activityId: String(info.id), title: info.title, date: slot.date, startTime: slot.startTime, pax: paxCount, durationMin: info.durationMin ?? undefined, meeting: info.meetingPoint ?? null, email: c.email.trim(), firstname: c.firstname.trim(), surname: c.surname.trim(), country: (c.country || "NL").toUpperCase(), phone: c.phone.replace(/[\s-]/g, "") },
           customer: {
             firstname: c.firstname.trim(), surname: c.surname.trim(), email: c.email.trim(), phone: c.phone.replace(/[\s-]/g, ""), country: (c.country || "NL").toUpperCase(),
 

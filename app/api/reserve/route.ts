@@ -27,6 +27,7 @@ const Body = z.object({
   // Alleen voor de bevestigingspagina; bedragen komen nooit hieruit.
   display: z
     .object({
+      activityId: z.string().max(40).optional(),
       title: z.string().max(200),
       date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       startTime: z.string().max(10).optional(),
