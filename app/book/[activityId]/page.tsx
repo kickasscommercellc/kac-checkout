@@ -11,7 +11,7 @@ import { useParams } from "next/navigation";
 type ExtraPrice = Record<number, { perCategory: Record<number, number>; perUnit: number | null }>;
 type Slot = { date: string; startTime: string; startTimeId: number; available: number; prices: { USD: Record<number, number>; EUR: Record<number, number> }; extraPrices: { USD: ExtraPrice; EUR: ExtraPrice } };
 type Extra = { id: number; title: string; information: string; perPerson: boolean; maxPerBooking: number; included: boolean; required: boolean };
-type Info = { visitorCountry?: string | null; id: number; title: string; excerpt?: string; photo: string | null; durationText?: string; durationMin?: number | null; meetingPoint?: { name?: string; address?: string; lat?: number; lng?: number } | null; cancellationPolicy: string | null; cancellationRules?: string[]; termsUrl?: string; privacyUrl?: string; rateId: number; extras: Extra[]; categories: { id: number; title: string; isDefault: boolean }[]; slots: Slot[] };
+type Info = { visitorCountry?: string | null; id: number; title: string; excerpt?: string; photo: string | null; durationText?: string; durationMin?: number | null; meetingPoint?: { name?: string; address?: string; lat?: number; lng?: number } | null; cancellationPolicy: string | null; cancellationRules?: string[]; termsUrl?: string; privacyUrl?: string; methods?: Method[]; statementName?: string; rateId: number; extras: Extra[]; categories: { id: number; title: string; isDefault: boolean }[]; slots: Slot[] };
 type Method = "ideal" | "googlepay" | "applepay" | "card";
 
 const money = (n: number, cur: string) => new Intl.NumberFormat("en-US", { style: "currency", currency: cur }).format(n);
@@ -368,7 +368,7 @@ export default function Book() {
                   };
                   const wallet: Method[] = canApplePay ? ["applepay", "googlepay"] : ["googlepay"];
                   const order: Method[] = (c.country || "").toUpperCase() === "NL" ? ["ideal", ...wallet, "card"] : [...wallet, "card", "ideal"];
-                  return order.map((m) => all[m]);
+                  return order.filter((m) => !info.methods || info.methods.includes(m)).map((m) => all[m]);
                 })().map(([m, label, sub]) => (
                   <div key={m} className={"kac-pm" + (method === m ? " open" : "")}>
                     <button className="kac-pm-h" onClick={() => !busy && startPayment(m)} disabled={busy}>
@@ -391,6 +391,7 @@ export default function Book() {
                   </div>
                 ))}
                 <p className="kac-trust">🔒 Secure payment. You book directly with the activity provider via Kick Ass Commerce.</p>
+                {info.statementName && <p className="kac-trust" style={{ marginTop: 4 }}>This payment will appear on your statement as <b>{info.statementName}</b>.</p>}
                 <button className="kac-link" onClick={() => goBack(1)}>‹ Back to your details</button>
               </div>
             </>

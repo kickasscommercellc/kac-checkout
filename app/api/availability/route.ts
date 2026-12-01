@@ -1,3 +1,4 @@
+import { enabledMethods, STATEMENT_NAME } from "../../../lib/methods";
 import { NextResponse } from "next/server";
 import { env } from "../../../lib/env";
 import { getActivity, getAvailability } from "../../../lib/bokun";
@@ -68,6 +69,8 @@ export async function GET(req: Request) {
       meetingPoint: meetingPoint(a),
       cancellationPolicy: a.rates?.[0]?.cancellationPolicy?.title ?? null,
       cancellationRules: policyRules(a.rates?.find((r: any) => r.id === rateId)?.cancellationPolicy ?? a.rates?.[0]?.cancellationPolicy),
+      methods: enabledMethods(),
+      statementName: STATEMENT_NAME,
       termsUrl: process.env.TERMS_URL || "https://www.kickasscommerce.com/terms-conditions",
       privacyUrl: process.env.PRIVACY_URL || "https://www.kickasscommerce.com/privacy-cookies",
       rateId,

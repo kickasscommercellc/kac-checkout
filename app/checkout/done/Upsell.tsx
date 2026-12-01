@@ -14,7 +14,7 @@ const fmt = (n: number, cur: string, dec = 0) => new Intl.NumberFormat("en-US", 
  */
 export default function Upsell(p: {
   products: Product[]; bundle: Bundle; t?: string; demo: boolean; back: string; added?: string; addfail?: boolean;
-  pickup: string; country?: string;
+  pickup: string; country?: string; methods?: Method[];
 }) {
   const addedIds = new Set((p.added ?? "").split(",").filter(Boolean).map((x) => x.split(":")[0]));
   const [sheet, setSheet] = useState<null | { bundle?: boolean; id?: string }>(null);
@@ -88,7 +88,8 @@ export default function Upsell(p: {
     card: ["card", "Cards · Visa, Mastercard, Discover, Diners", ""],
   };
   const wallet: Method[] = canApplePay ? ["applepay", "googlepay"] : ["googlepay"];
-  const order: Method[] = (p.country || "").toUpperCase() === "NL" ? ["ideal", ...wallet, "card"] : [...wallet, "card", "ideal"];
+  const base: Method[] = (p.country || "").toUpperCase() === "NL" ? ["ideal", ...wallet, "card"] : [...wallet, "card", "ideal"];
+  const order: Method[] = base.filter((m) => !p.methods || p.methods.includes(m));
   const save = fullPrice - p.bundle.price;
   const shown = pay ? fmt(pay.amount, pay.currency, pay.amount % 1 ? 2 : 0) : fmt(total, "USD");
 

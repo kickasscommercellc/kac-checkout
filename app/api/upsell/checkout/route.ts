@@ -1,3 +1,4 @@
+import { enabledMethods } from "../../../../lib/methods";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createCheckout, widgetScriptUrl } from "../../../../lib/axcess";
@@ -19,6 +20,7 @@ const Body = z.object({
 export async function POST(req: Request) {
   try {
     const b = Body.parse(await req.json());
+    if (!enabledMethods().includes(b.method)) return NextResponse.json({ error: "This payment method is not available." }, { status: 400 });
     if (!b.back.startsWith("/checkout/done?")) return NextResponse.json({ error: "Bad return" }, { status: 400 });
     const order = b.t ? readOrderForDisplay(b.t) : null;
     if (!order && !b.demo) return NextResponse.json({ error: "Booking not found" }, { status: 404 });

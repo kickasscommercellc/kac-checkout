@@ -2,6 +2,7 @@ import "../../book/book.css";
 import "./done.css";
 import { headers } from "next/headers";
 import Upsell from "./Upsell";
+import { enabledMethods, STATEMENT_NAME } from "../../../lib/methods";
 import { readOrderForDisplay, readDocs } from "../../../lib/order";
 import { UPSELL, PRODUCTS_DEMO, BUNDLE_DEMO } from "../../../lib/upsell";
 import { googleCalendarUrl, directionsUrl, placeText } from "../../../lib/calendar";
@@ -110,6 +111,7 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
             {code && (
               <div className="kac-c1-ref">
                 Ref <b>{code}</b>{o ? ` · ${money} paid` : ""}
+                <div className="kac-c1-stmt">Shows on your statement as {STATEMENT_NAME}</div>
               </div>
             )}
           </div>
@@ -137,6 +139,7 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
             addfail={sp.addfail === "1"}
             pickup={d ? `${shortDate}${d.meeting?.name ? " · " + d.meeting.name : ""}` : ""}
             country={d?.country}
+            methods={enabledMethods()}
           />
         )}
 
@@ -175,7 +178,7 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
           {wa && <a className={paid ? "" : "kac-done-btn wa"} href={wa} target="_blank" rel="noopener">WhatsApp us</a>}
           <a className={paid ? "" : "kac-done-btn"} href={`mailto:${SUPPORT_EMAIL}${code ? `?subject=${encodeURIComponent("Booking " + code)}` : ""}`}>Email us</a>
         </div>
-        {!paid && reason && <p className="kac-done-tech">Technical info: {reason}</p>}
+        {!paid && reason && demo && <p className="kac-done-tech">Technical info: {reason}</p>}
       </div>
     </main>
   );
