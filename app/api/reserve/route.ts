@@ -14,6 +14,7 @@ import { env } from "../../../lib/env";
  */
 const Body = z.object({
   method: z.enum(["card", "ideal", "applepay", "googlepay"]),
+  idealTest: z.enum(["1", "2"]).optional(), // tijdelijk, iDEAL-tests AxcessMS
   booking: z.custom<BookingRequest>((v) => typeof v === "object" && v !== null),
   customer: z.object({
     firstname: z.string().min(1),
@@ -112,7 +113,11 @@ async function handle(req: Request) {
     }
 
     const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || null;
-    const { checkoutId } = await createCheckout({ amount, currency, merchantTransactionId: confirmationCode, customer: { ...customer, ip }, method });
+    const shopperResultUrl = `${baseUrl(req)}/api/axcess/result?order=${encodeURIComponent(order)}`;
+    const { checkoutId } = await createCheckout({
+      amount, currency, merchantTransactionId: confirmationCode, customer: { ...customer, ip }, method,
+      idealTest: parsed.data.idealTest, shopperResultUrl,
+    });
     return NextResponse.json({
       provider,
       order,
@@ -124,7 +129,7 @@ async function handle(req: Request) {
         // Google Pay: entity-ID gaat als gatewayMerchantId naar Google (niet geheim, staat ook in de widget).
         entityId: method === "googlepay" ? env("AXCESS_ENTITY_ID") : undefined,
         brands: ({ card: "VISA MASTER DISCOVER DINERS", ideal: "IDEAL_VA", applepay: "APPLEPAY", googlepay: "GOOGLEPAY" } as Record<string, string>)[method],
-        shopperResultUrl: `${baseUrl(req)}/api/axcess/result?order=${encodeURIComponent(order)}`,
+        shopperResultUrl,
       },
     });
   } catch (err) {

@@ -26,7 +26,31 @@ export type OppCustomer = {
   address?: { street: string; city?: string; postcode?: string; country: string };
 };
 
-export async function createCheckout(p: { amount: number; currency: string; merchantTransactionId: string; customer?: OppCustomer; method?: string }) {
+export async function createCheckout(p: {
+  amount: number; currency: string; merchantTransactionId: string; customer?: OppCustomer; method?: string;
+  /** Tijdelijk: iDEAL-tests op verzoek van Dan (AxcessMS, 01-12-2026). Alleen in de testomgeving. */
+  idealTest?: "1" | "2"; shopperResultUrl?: string; descriptor?: string;
+}) {
+  const isTest = /test/.test(env("AXCESS_BASE_URL"));
+  if (p.method === "ideal" && isTest && p.idealTest === "2") {
+    // Test 2: alleen exact de velden die Dan noemde.
+    const form2: Record<string, string> = {
+      amount: p.amount.toFixed(2),
+      "billing.country": (p.customer?.address?.country || p.customer?.country || "NL").toUpperCase(),
+      currency: p.currency,
+      entityId: env("AXCESS_ENTITY_ID"),
+      paymentType: "DB",
+      paymentBrand: "IDEAL_VA",
+      shopperResultUrl: p.shopperResultUrl ?? "",
+      descriptor: p.descriptor ?? "Kick Ass Commerce",
+      merchantInvoiceId: p.merchantTransactionId,
+      merchantTransactionId: p.merchantTransactionId,
+    };
+    console.log("iDEAL test 2 request", { ...form2, entityId: "(set)" });
+    const j2 = await oppFetch("POST", "/v1/checkouts", form2);
+    if (!j2?.id) throw new Error("AxcessMS checkout mislukt: " + JSON.stringify(j2?.result ?? j2));
+    return { checkoutId: j2.id as string };
+  }
   const form: Record<string, string> = {
     entityId: env("AXCESS_ENTITY_ID"),
     amount: p.amount.toFixed(2),
@@ -35,7 +59,9 @@ export async function createCheckout(p: { amount: number; currency: string; merc
     merchantTransactionId: p.merchantTransactionId,
   };
   // iDEAL in de testomgeving: testMode=EXTERNAL (advies AxcessMS, 23-11-2026). Nooit live.
-  if (p.method === "ideal" && /test/.test(env("AXCESS_BASE_URL"))) form.testMode = "EXTERNAL";
+  // Test 1 van Dan (01-12-2026): zonder testMode.
+  if (p.method === "ideal" && isTest && p.idealTest !== "1") form.testMode = "EXTERNAL";
+  if (p.method === "ideal" && isTest && p.idealTest === "1") console.log("iDEAL test 1: zonder testMode");
   // Klant- en adresgegevens (ACI weigert kaartbetalingen zonder: 200.100.504).
   const c = p.customer;
   if (c) {
