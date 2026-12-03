@@ -1,6 +1,6 @@
 "use client";
 import "../book.css";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 
 /**
@@ -32,7 +32,8 @@ export default function Book() {
   const [c, setC] = useState({ email: "", firstname: "", surname: "", phone: "", country: "NL", terms: false });
   const [touched, setTouched] = useState(false);
   const [method, setMethod] = useState<Method | null>(null);
-  const [pay, setPay] = useState<{ scriptUrl: string; brands: string; shopperResultUrl: string; amount: number; currency: string; expiresAt: number; order: string; entityId?: string } | null>(null);
+  const [pay, setPay] = useState<{ scriptUrl: string; brands: string; shopperResultUrl: string; amount: number; currency: string; expiresAt: number; order: string; entityId?: string; provider?: "axcess" | "tmt"; tmt?: any } | null>(null);
+  const [tmtState, setTmtState] = useState<"" | "open" | "checking" | "failed" | "error">("");
   const [busy, setBusy] = useState(false);
   const [payErr, setPayErr] = useState("");
   const [now, setNow] = useState(Date.now());
@@ -60,7 +61,7 @@ export default function Book() {
   useEffect(() => { if (!pay) return; const t = setInterval(() => setNow(Date.now()), 15000); return () => clearInterval(t); }, [pay]);
 
   useEffect(() => {
-    if (!pay) return;
+    if (!pay || pay.provider === "tmt") return;
     // Kaart: ACI eist een straat (100.800.100). Adres in hetzelfde formulier, minimaal verplicht: straat + land (vooringevuld).
     (window as any).wpwlOptions = method === "card"
       ? {
@@ -99,6 +100,57 @@ export default function Book() {
     s.src = pay.scriptUrl; s.async = true;
     document.body.appendChild(s);
     return () => { s.remove(); };
+  }, [pay]);
+
+  // ── TrustMyTravel-betaalpop-up (huidige Repayd/TMT-account), directe verkoop ──
+  const tmtRef = useRef<{ finished: boolean; modal: any }>({ finished: false, modal: null });
+
+  async function tmtVerify(transactionId: string | number, attempt = 0): Promise<void> {
+    if (!pay) return;
+    setTmtState("checking");
+    try {
+      const r = await fetch("/api/tmt/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order: pay.order, transactionId }) });
+      const j = await r.json();
+      if (j.redirect) { tmtRef.current.finished = true; window.location.href = j.redirect; return; }
+      if (j.state === "pending" && attempt < 20) { await new Promise((ok) => setTimeout(ok, 3000)); return tmtVerify(transactionId, attempt + 1); }
+      if (j.state === "failed") { setTmtState("failed"); return; }
+      setTmtState("error");
+    } catch {
+      setTmtState("error");
+    }
+  }
+
+  function openTmt() {
+    if (!pay?.tmt) return;
+    const Sdk = (window as any).tmtPaymentModalSdk;
+    if (!Sdk) return;
+    tmtRef.current.finished = false;
+    const cfg: any = { path: pay.tmt.path, data: pay.tmt.data };
+    if (pay.tmt.environment === "test") cfg.environment = "test";
+    const modal = new Sdk(cfg);
+    tmtRef.current.modal = modal;
+    setTmtState("open");
+    modal.on("transaction_logged", (d: any) => { try { modal.closeModal(); } catch {} tmtVerify(d?.id); });
+    modal.on("transaction_result_available", (d: any) => { try { modal.closeModal(); } catch {} tmtVerify(d?.id); });
+    modal.on("transaction_failed", () => setTmtState("failed"));
+    modal.on("transaction_timeout", () => setTmtState("error"));
+    modal.on("token_error", () => setTmtState("error"));
+    modal.on("booking_error", () => setTmtState("error"));
+    modal.on("transaction_error", () => setTmtState("error"));
+    modal.on("modal_closed", () => { if (!tmtRef.current.finished) setTmtState((s) => (s === "checking" ? s : "")); });
+  }
+
+  useEffect(() => {
+    if (!pay || pay.provider !== "tmt") return;
+    const ready = () => openTmt();
+    if ((window as any).tmtPaymentModalSdk) { ready(); return; }
+    (window as any).tmtPaymentModalReady = ready;
+    const s = document.createElement("script");
+    s.src = "https://payment.tmtprotects.com/tmt-payment-modal.3.6.1.js";
+    s.async = true;
+    document.body.appendChild(s);
+    return () => { try { tmtRef.current.modal?.closeModal?.(); } catch {} };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pay]);
 
   const dates = useMemo(() => new Set(info?.slots.map((s) => s.date)), [info]);
@@ -164,7 +216,12 @@ export default function Book() {
       });
       const j = await res.json();
       if (!res.ok) throw new Error(typeof j.error === "string" ? j.error : "Reserveren mislukt");
-      setPay({ ...j.axcess, amount: j.amount, currency: j.currency, order: j.order, expiresAt: Date.now() + 28 * 60 * 1000 });
+      if (j.provider === "tmt") {
+        setTmtState("");
+        setPay({ scriptUrl: "", brands: "", shopperResultUrl: "", provider: "tmt", tmt: j.tmt, amount: j.amount, currency: j.currency, order: j.order, expiresAt: Date.now() + 28 * 60 * 1000 });
+      } else {
+        setPay({ ...j.axcess, provider: "axcess", amount: j.amount, currency: j.currency, order: j.order, expiresAt: Date.now() + 28 * 60 * 1000 });
+      }
     } catch (e: any) {
       setPayErr(e.message || "Er ging iets mis. Probeer het opnieuw.");
     } finally { setBusy(false); }
@@ -383,7 +440,18 @@ export default function Book() {
                           <>
                             <p style={{ margin: "0 0 8px" }}>Amount: <b>{money(pay.amount, pay.currency)}</b></p>
                             {m === "ideal" && <p className="kac-pm-off" style={{ margin: "0 0 4px" }}>You'll approve the payment in your banking app and return here automatically.</p>}
-                            <form action={pay.shopperResultUrl} className="paymentWidgets" data-brands={pay.brands}></form>
+                            {pay.provider === "tmt" ? (
+                              <div className="kac-tmt">
+                                {tmtState === "checking" && <p className="kac-pm-off">Confirming your payment… please don't close this page.</p>}
+                                {tmtState === "failed" && <p className="kac-err">Your bank declined the payment. No booking was made. Please try again or use another card.</p>}
+                                {tmtState === "error" && <p className="kac-err">Something went wrong with the payment. Please try again.</p>}
+                                {tmtState !== "checking" && (
+                                  <button className="kac-btn" onClick={openTmt}>Pay {money(pay.amount, pay.currency)} securely</button>
+                                )}
+                              </div>
+                            ) : (
+                              <form action={pay.shopperResultUrl} className="paymentWidgets" data-brands={pay.brands}></form>
+                            )}
                           </>
                         )}
                       </div>

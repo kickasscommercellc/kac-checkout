@@ -67,3 +67,53 @@ export function tmtModalConfig(p: {
     },
   };
 }
+
+/**
+ * TMT REST API (server-only). Auth: API-token uit het TMT-dashboard ("Authorization: Bearer ...").
+ * Transactie: GET https://tmtprotects.com/{path}/wp-json/tmt/v2/transactions/{id}
+ * Statussen: complete = geslaagd, failed, pending (wacht op 3DS), expired, incomplete, locked.
+ */
+export async function tmtGet(path: string): Promise<any> {
+  const url = `https://tmtprotects.com/${env("TMT_SITE_PATH")}/wp-json/tmt/v2/${path.replace(/^\/+/, "")}`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${env("TMT_API_TOKEN")}`, Accept: "application/json" }, cache: "no-store" });
+  const j = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(`TMT API ${res.status}: ${JSON.stringify(j)?.slice(0, 300)}`);
+  return j;
+}
+
+export type TmtCheck =
+  | { state: "complete"; tx: any }
+  | { state: "pending" }
+  | { state: "failed"; status: string }
+  | { state: "mismatch"; reason: string; tx: any };
+
+/** Haal de transactie op en controleer bedrag, valuta, kanaal, type en (indien aanwezig) de boekingsreferentie. */
+export async function tmtCheckTransaction(id: string, expect: { amount: number; currency: string; reference: string }): Promise<TmtCheck> {
+  if (!/^\d+$/.test(id)) return { state: "mismatch", reason: "bad id", tx: null };
+  const tx = await tmtGet(`transactions/${id}`);
+  const status = String(tx?.status ?? "").toLowerCase();
+  if (status === "pending") return { state: "pending" };
+  if (status !== "complete") return { state: "failed", status };
+
+  const cents = Math.round(expect.amount * 100);
+  const total = Number(tx?.total);
+  if (!(total === cents || Math.abs(total - expect.amount) < 0.005)) return { state: "mismatch", reason: `total ${tx?.total} != ${cents}`, tx };
+  const cur = String(tx?.currencies ?? "").toUpperCase();
+  if (cur && cur !== expect.currency.toUpperCase()) return { state: "mismatch", reason: `currency ${cur}`, tx };
+  const ch = String(tx?.channels ?? "");
+  if (ch && ch !== String(env("TMT_CHANNEL_ID"))) return { state: "mismatch", reason: `channel ${ch}`, tx };
+  const type = String(tx?.transaction_types ?? tx?.transaction_type ?? "").toLowerCase();
+  if (type && type !== "purchase") return { state: "mismatch", reason: `type ${type}`, tx };
+
+  // Transactie hoort bij onze boeking: de TMT-boeking draagt onze Bókun-referentie.
+  const ids: string[] = (Array.isArray(tx?.bookings) ? tx.bookings : []).map((b: any) => String(b?.id ?? "")).filter(Boolean);
+  if (ids.length) {
+    let found = false;
+    for (const bid of ids.slice(0, 3)) {
+      const b = await tmtGet(`bookings/${bid}`).catch(() => null);
+      if (b && String(b.reference ?? "") === expect.reference) found = true;
+    }
+    if (!found) return { state: "mismatch", reason: "reference", tx };
+  }
+  return { state: "complete", tx };
+}
