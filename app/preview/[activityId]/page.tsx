@@ -1,0 +1,96 @@
+import "../preview.css";
+import { notFound } from "next/navigation";
+import { loadPreview, previewAllowed, FEE_PERCENT } from "../../../lib/preview";
+import Gallery from "./Gallery";
+import BookBox from "./BookBox";
+import Clamp from "./Clamp";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Preview", robots: { index: false, follow: false } };
+
+const I = {
+  boat: <path d="M3 16l2 3h14l2-3zM6 16V11h10l2 5M9 11V8h4v3M2 21c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1" />,
+  back: <path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" />,
+  ticket: <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM9 12l2 2 4-4" />,
+  pin: <><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></>,
+  check: <path d="M5 12l5 5L20 7" />,
+  bag: <path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2" />,
+  info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.5" /></>,
+};
+const Svg = ({ d }: { d: React.ReactNode }) => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{d}</svg>
+);
+
+function Bubbles({ score }: { score: number }) {
+  return (
+    <span className="bub">
+      {[1, 2, 3, 4, 5].map((n) => <i key={n} className={score >= n ? "" : score >= n - 0.5 ? "h" : "o"} />)}
+    </span>
+  );
+}
+
+export default async function Preview({ params }: { params: Promise<{ activityId: string }> }) {
+  const id = Number((await params).activityId);
+  if (!previewAllowed(id)) notFound();
+  let p;
+  try {
+    p = await loadPreview(id);
+  } catch (e) {
+    console.error(e);
+    return (
+      <div className="pv"><div className="pv-wrap"><h1>Preview not available</h1>
+        <p>This product could not be loaded from Bókun. Check that it is in the booking channel of the API key.</p></div></div>
+    );
+  }
+  const lastBack = p.important.find((s) => /last|return|back/i.test(s));
+  const key = [
+    p.durationText && { i: I.boat, b: p.durationText, s: p.slots.length ? `Departures ${[...new Set(p.slots.map((s) => s.time))].sort()[0]} – ${[...new Set(p.slots.map((s) => s.time))].sort().slice(-1)[0]}` : "" },
+    lastBack && { i: I.back, b: "Come back when you like", s: lastBack },
+    { i: I.ticket, b: "Instant confirmation", s: "Your ticket arrives by email right away" },
+  ].filter(Boolean) as { i: React.ReactNode; b: string; s: string }[];
+  const maps = p.meeting?.lat ? `https://www.google.com/maps/search/?api=1&query=${p.meeting.lat},${p.meeting.lng}` : p.meeting?.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.meeting.address)}` : null;
+  const important = p.important.filter((s) => s !== lastBack);
+
+  return (
+    <div className="pv">
+      <div className="pv-flag">Preview of the new booking page — nothing is booked or charged.</div>
+      <div className="pv-wrap">
+        <Gallery photos={p.photos} />
+        <div className="pv-cols">
+          <div className="pv-info">
+            <div className="pv-head">
+              <h1>{p.title}</h1>
+              {p.rating && (
+                <div className="pv-rate"><Bubbles score={p.rating.score} /><b>{p.rating.score.toFixed(1)}</b><span>{p.rating.count} Tripadvisor reviews</span></div>
+              )}
+              <Clamp html={p.description} />
+            </div>
+            <div className="pv-rest">
+              <div className="pv-key">
+                {key.map((k) => (
+                  <div key={k.b}><span className="pv-ic"><Svg d={k.i} /></span><div><b>{k.b}</b><small>{k.s}</small></div></div>
+                ))}
+              </div>
+              <h2>Details</h2>
+              <div className="pv-tiles">
+                {p.meeting && (
+                  <div className="pv-tile w"><span className="ti"><Svg d={I.pin} /></span><div><small>Meeting point</small><b>{p.meeting.name}</b>{p.meeting.address && <span>{p.meeting.address}</span>}<br />{maps && <a href={maps} target="_blank" rel="noreferrer">Open in Maps →</a>}</div></div>
+                )}
+                {p.included.length > 0 && (
+                  <div className="pv-tile"><span className="ti"><Svg d={I.check} /></span><div><small>Included</small><ul>{p.included.map((x) => <li key={x}>{x}</li>)}</ul></div></div>
+                )}
+                {p.bring.length > 0 && (
+                  <div className="pv-tile"><span className="ti"><Svg d={I.bag} /></span><div><small>What to bring</small><ul>{p.bring.map((x) => <li key={x}>{x}</li>)}</ul></div></div>
+                )}
+                {important.length > 0 && (
+                  <div className="pv-tile w"><span className="ti"><Svg d={I.info} /></span><div><small>Important to know</small><ul>{important.map((x) => <li key={x}>{x}</li>)}</ul></div></div>
+                )}
+              </div>
+            </div>
+          </div>
+          <BookBox id={p.id} title={p.title} photo={p.photos[0]?.thumb || ""} categories={p.categories} slots={p.slots} fromPrice={p.fromPrice} freeCancelHours={p.freeCancelHours} fee={FEE_PERCENT} meeting={p.meeting?.name || ""} />
+        </div>
+      </div>
+    </div>
+  );
+}
