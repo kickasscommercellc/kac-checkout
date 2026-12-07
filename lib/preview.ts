@@ -65,9 +65,11 @@ export async function loadPreview(id: number): Promise<PreviewData> {
     .filter(Boolean)
     .filter((p: any, i: number, arr: any[]) => arr.findIndex((q: any) => q.id === p.id) === i)
     .map((p: any) => {
-      const base = String(p?.originalUrl || pick(p, ["large"]) || "").split("?")[0];
+      // Bókun-originelen staan op S3 (vaak meerdere MB); via hun beeld-CDN schalen zonder bij te snijden.
+      const file = String(p?.originalUrl || pick(p, ["large"]) || "").split("?")[0].split("/").pop();
+      const base = file ? `https://imgcdn.bokun.tools/${file}` : "";
       // Geen bijsnijden: alleen de breedte begrenzen, de verhouding blijft zoals de foto is.
-      return { large: base ? `${base}?w=1600` : pick(p, ["large"]), thumb: base ? `${base}?w=480` : pick(p, ["preview", "thumbnail"]) };
+      return { large: base ? `${base}?fm=auto&w=1600&q=80` : pick(p, ["large"]), thumb: base ? `${base}?fm=auto&w=480&q=70` : pick(p, ["preview", "thumbnail"]) };
     })
     .filter((p) => p.large);
 
