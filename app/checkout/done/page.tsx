@@ -117,7 +117,7 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
           </div>
         )}
 
-        {paid && (actions.length > 0) && (
+        {m.tone === "ok" && (actions.length > 0) && (
           <div className="kac-c1-actions" style={{ gridTemplateColumns: `repeat(${actions.length}, 1fr)` }}>
             {actions.map((x) => (
               <a key={x.label} className={"kac-c1-btn" + (x.icon === "ticket" ? " main" : "")} href={x.href} {...(x.ext ? { target: "_blank", rel: "noopener" } : {})}>
@@ -128,7 +128,7 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
           </div>
         )}
 
-        {paid && demo && (
+        {m.tone === "ok" && demo && (
           <Upsell
             products={PRODUCTS_DEMO}
             bundle={BUNDLE_DEMO}
@@ -143,7 +143,7 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
           />
         )}
 
-        {paid && UPSELL.length > 0 && (
+        {m.tone === "ok" && UPSELL.length > 0 && (
           <section className="kac-up">
             <h2>Complete your trip</h2>
             <div className="kac-up-grid">
