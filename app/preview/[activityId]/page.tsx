@@ -50,6 +50,7 @@ export default async function Preview({ params }: { params: Promise<{ activityId
   ].filter(Boolean) as { i: React.ReactNode; b: string; s: string }[];
   const maps = p.meeting?.lat ? `https://www.google.com/maps/search/?api=1&query=${p.meeting.lat},${p.meeting.lng}` : p.meeting?.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.meeting.address)}` : null;
   const important = p.important.filter((s) => s !== lastBack);
+  const half = p.included.length > 0 && p.bring.length > 0 ? "pv-tile" : "pv-tile w";
 
   return (
     <div className="pv">
@@ -77,10 +78,10 @@ export default async function Preview({ params }: { params: Promise<{ activityId
                   <div className="pv-tile w"><span className="ti"><Svg d={I.pin} /></span><div><small>Meeting point</small><b>{p.meeting.name}</b>{p.meeting.address && <span>{p.meeting.address}</span>}<br />{maps && <a href={maps} target="_blank" rel="noreferrer">Open in Maps →</a>}</div></div>
                 )}
                 {p.included.length > 0 && (
-                  <div className="pv-tile"><span className="ti"><Svg d={I.check} /></span><div><small>Included</small><ul>{p.included.map((x) => <li key={x}>{x}</li>)}</ul></div></div>
+                  <div className={half}><span className="ti"><Svg d={I.check} /></span><div><small>Included</small><ul>{p.included.map((x) => <li key={x}>{x}</li>)}</ul></div></div>
                 )}
                 {p.bring.length > 0 && (
-                  <div className="pv-tile"><span className="ti"><Svg d={I.bag} /></span><div><small>What to bring</small><ul>{p.bring.map((x) => <li key={x}>{x}</li>)}</ul></div></div>
+                  <div className={half}><span className="ti"><Svg d={I.bag} /></span><div><small>What to bring</small><ul>{p.bring.map((x) => <li key={x}>{x}</li>)}</ul></div></div>
                 )}
                 {important.length > 0 && (
                   <div className="pv-tile w"><span className="ti"><Svg d={I.info} /></span><div><small>Important to know</small><ul>{important.map((x) => <li key={x}>{x}</li>)}</ul></div></div>
