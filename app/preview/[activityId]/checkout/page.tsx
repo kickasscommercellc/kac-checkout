@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { loadPreview, previewAllowed, allIn } from "../../../../lib/preview";
 import CheckoutForm, { Hold } from "./CheckoutForm";
 
+import SiteHeader from "../SiteHeader";
+
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Checkout preview", robots: { index: false, follow: false } };
 
@@ -24,6 +26,7 @@ export default async function CheckoutPreview({ params, searchParams }: { params
   return (
     <div className="pv ck">
       <div className="pv-flag">Preview of the new checkout — nothing is booked or charged.</div>
+      <SiteHeader id={id} />
       <div className="ck-wrap">
         <div className="ck-main">
           <a className="ck-back" href={`/preview/${id}`}>‹ Back to {p.title}</a>

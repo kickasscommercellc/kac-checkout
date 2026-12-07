@@ -5,6 +5,8 @@ import Gallery from "./Gallery";
 import BookBox from "./BookBox";
 import Clamp from "./Clamp";
 
+import SiteHeader from "./SiteHeader";
+
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Preview", robots: { index: false, follow: false } };
 
@@ -60,6 +62,7 @@ export default async function Preview({ params }: { params: Promise<{ activityId
   return (
     <div className="pv">
       <div className="pv-flag">Preview of the new booking page — nothing is booked or charged.</div>
+      <SiteHeader id={id} />
       <div className="pv-wrap">
         <Gallery photos={p.photos} />
         <div className="pv-cols">
