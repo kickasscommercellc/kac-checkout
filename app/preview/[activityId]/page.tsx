@@ -42,15 +42,20 @@ export default async function Preview({ params }: { params: Promise<{ activityId
         <p>This product could not be loaded from Bókun. Check that it is in the booking channel of the API key.</p></div></div>
     );
   }
-  const lastBack = p.important.find((s) => /last|return|back/i.test(s));
+  const lastBack = p.comeBack || p.important.find((s) => /last boat|return boat/i.test(s));
+  const Ex = ({ k }: { k: string }) => (p.demo.includes(k) ? <em className="pv-ex">Example text · fill in Bókun</em> : null);
   const key = [
     p.durationText && { i: I.boat, b: p.durationText, s: p.slots.length ? `Departures ${[...new Set(p.slots.map((s) => s.time))].sort()[0]} – ${[...new Set(p.slots.map((s) => s.time))].sort().slice(-1)[0]}` : "" },
-    lastBack && { i: I.back, b: "Come back when you like", s: lastBack },
+    lastBack && { i: I.back, b: "Come back when you like", s: lastBack, k: p.comeBack ? "comeBack" : "" },
     { i: I.ticket, b: "Instant confirmation", s: "Your ticket arrives by email right away" },
-  ].filter(Boolean) as { i: React.ReactNode; b: string; s: string }[];
+  ].filter(Boolean) as { i: React.ReactNode; b: string; s: string; k?: string }[];
   const maps = p.meeting?.lat ? `https://www.google.com/maps/search/?api=1&query=${p.meeting.lat},${p.meeting.lng}` : p.meeting?.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.meeting.address)}` : null;
   const important = p.important.filter((s) => s !== lastBack);
   const half = p.included.length > 0 && p.bring.length > 0 ? "pv-tile" : "pv-tile w";
+  const users = <><circle cx="9" cy="8" r="3" /><path d="M3.5 19a5.5 5.5 0 0 1 11 0" /><circle cx="17" cy="9" r="2.4" /><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5" /></>;
+  const kid = <><circle cx="8" cy="6" r="2.6" /><path d="M4 21v-6a4 4 0 0 1 8 0v6" /><circle cx="17" cy="11" r="2" /><path d="M14.3 21v-3.5a2.7 2.7 0 0 1 5.4 0V21" /></>;
+  const child = p.categories.find((c) => /child|kid/i.test(c.title));
+  const osm = p.meeting?.lat ? `https://www.openstreetmap.org/export/embed.html?bbox=${p.meeting.lng! - 0.006},${p.meeting.lat - 0.004},${p.meeting.lng! + 0.006},${p.meeting.lat + 0.004}&layer=mapnik&marker=${p.meeting.lat},${p.meeting.lng}` : null;
 
   return (
     <div className="pv">
@@ -69,22 +74,24 @@ export default async function Preview({ params }: { params: Promise<{ activityId
             <div className="pv-rest">
               <div className="pv-key">
                 {key.map((k) => (
-                  <div key={k.b}><span className="pv-ic"><Svg d={k.i} /></span><div><b>{k.b}</b><small>{k.s}</small></div></div>
+                  <div key={k.b}><span className="pv-ic"><Svg d={k.i} /></span><div><b>{k.b}</b><small>{k.s}</small>{k.k && <Ex k={k.k} />}</div></div>
                 ))}
               </div>
               <h2>Details</h2>
               <div className="pv-tiles">
                 {p.meeting && (
-                  <div className="pv-tile w"><span className="ti"><Svg d={I.pin} /></span><div><small>Meeting point</small><b>{p.meeting.name}</b>{p.meeting.address && <span>{p.meeting.address}</span>}<br />{maps && <a href={maps} target="_blank" rel="noreferrer">Open in Maps →</a>}</div></div>
+                  <div className="pv-tile w"><span className="ti"><Svg d={I.pin} /></span><div><small>Meeting point</small><b>{p.meeting.name}</b>{p.meeting.address && <span>{p.meeting.address}</span>}{maps && <a href={maps} target="_blank" rel="noreferrer">Open in Maps →</a>}</div>{osm && <iframe className="pv-map" src={osm} title="Map" loading="lazy" />}</div>
                 )}
                 {p.included.length > 0 && (
-                  <div className={half}><span className="ti"><Svg d={I.check} /></span><div><small>Included</small><ul>{p.included.map((x) => <li key={x}>{x}</li>)}</ul></div></div>
+                  <div className={half}><span className="ti"><Svg d={I.check} /></span><div><small>Included</small><Ex k="included" /><ul>{p.included.map((x) => <li key={x}>{x}</li>)}</ul></div></div>
                 )}
                 {p.bring.length > 0 && (
                   <div className={half}><span className="ti"><Svg d={I.bag} /></span><div><small>What to bring</small><ul>{p.bring.map((x) => <li key={x}>{x}</li>)}</ul></div></div>
                 )}
+                {p.groupSize && <div className="pv-tile"><span className="ti"><Svg d={users} /></span><div><small>Group size</small><Ex k="groupSize" /><b>{p.groupSize}</b></div></div>}
+                {p.ages && <div className="pv-tile"><span className="ti"><Svg d={kid} /></span><div><small>Ages</small><Ex k="ages" /><b>{p.ages}</b>{child && <span>{child.title} at child price</span>}</div></div>}
                 {important.length > 0 && (
-                  <div className="pv-tile w"><span className="ti"><Svg d={I.info} /></span><div><small>Important to know</small><ul>{important.map((x) => <li key={x}>{x}</li>)}</ul></div></div>
+                  <div className="pv-tile w"><span className="ti"><Svg d={I.info} /></span><div><small>Important to know</small><Ex k="important" /><ul>{important.map((x) => <li key={x}>{x}</li>)}</ul></div></div>
                 )}
               </div>
             </div>

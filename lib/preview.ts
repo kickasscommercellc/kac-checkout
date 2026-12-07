@@ -46,6 +46,10 @@ export interface PreviewData {
   included: string[];
   bring: string[];
   important: string[];
+  groupSize: string | null;
+  ages: string | null;
+  comeBack: string | null;
+  demo: string[]; // onderdelen die met voorbeeldtekst zijn gevuld omdat ze in Bókun leeg zijn
   categories: { id: number; title: string; isDefault: boolean }[];
   slots: PreviewSlot[];
   fromPrice: number | null;
@@ -100,6 +104,18 @@ export async function loadPreview(id: number): Promise<PreviewData> {
   const mainCat = (categories.find((c: any) => c.isDefault) || categories[0])?.id;
   const mainPrices = slots.map((s) => s.prices[mainCat]).filter((n) => n > 0);
 
+  // Preview: lege Bókun-velden tijdelijk vullen met voorbeeldtekst (gemarkeerd), zodat de klant het volledige ontwerp ziet.
+  const fill = process.env.PREVIEW_DEMO_FILL !== "0";
+  const demo: string[] = [];
+  const orDemo = <T,>(v: T, empty: boolean, key: string, example: T): T => (empty && fill ? (demo.push(key), example) : v);
+  const included = orDemo(listItems(a.included), !listItems(a.included).length, "included", ["Return boat trip", "Life jackets on board", "Choose your own return time"]);
+  const important = orDemo(listItems(a.attention), !listItems(a.attention).length, "important", ["There are no shops or facilities on Klein Bonaire", "Bring enough water, food and reef-safe sunscreen"]);
+  const maxPax = Number(a.maxPerBooking || a.maxParticipants || 0);
+  const groupSize = orDemo(maxPax ? `Up to ${maxPax} people per booking` : null, !maxPax, "groupSize", "Up to 20 people per booking");
+  const minAge = Number(a.minAge || 0);
+  const ages = orDemo(minAge ? `Minimum age ${minAge}` : null, !minAge, "ages", "All ages welcome");
+  const comeBack = orDemo(null as string | null, true, "comeBack", "Return boats every hour until 16:45");
+
   return {
     id,
     title: a.title,
@@ -109,9 +125,13 @@ export async function loadPreview(id: number): Promise<PreviewData> {
     durationText: a.durationText || "",
     meeting,
     freeCancelHours,
-    included: listItems(a.included),
+    included,
     bring: listItems(a.requirements),
-    important: listItems(a.attention),
+    important,
+    groupSize,
+    ages,
+    comeBack,
+    demo,
     categories,
     slots,
     fromPrice: mainPrices.length ? allIn(Math.min(...mainPrices)) : null,
