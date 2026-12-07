@@ -31,8 +31,9 @@ function Bubbles({ score }: { score: number }) {
   );
 }
 
-export default async function Preview({ params }: { params: Promise<{ activityId: string }> }) {
+export default async function Preview({ params, searchParams }: { params: Promise<{ activityId: string }>; searchParams: Promise<Record<string, string>> }) {
   const id = Number((await params).activityId);
+  const layout = ["b", "c", "d"].includes((await searchParams).layout) ? (await searchParams).layout : "a";
   if (!previewAllowed(id)) notFound();
   let p;
   try {
@@ -59,47 +60,61 @@ export default async function Preview({ params }: { params: Promise<{ activityId
   const child = p.categories.find((c) => /child|kid/i.test(c.title));
   const osm = p.meeting?.lat ? `https://www.openstreetmap.org/export/embed.html?bbox=${p.meeting.lng! - 0.006},${p.meeting.lat - 0.004},${p.meeting.lng! + 0.006},${p.meeting.lat + 0.004}&layer=mapnik&marker=${p.meeting.lat},${p.meeting.lng}` : null;
 
+  const title = (
+    <>
+      <h1>{p.title}</h1>
+      {p.rating && (
+        <div className="pv-rate"><Bubbles score={p.rating.score} /><b>{p.rating.score.toFixed(1)}</b><span>{p.rating.count} Tripadvisor reviews</span></div>
+      )}
+    </>
+  );
+  const rest = (
+    <div className="pv-rest">
+      <div className="pv-key">
+        {key.map((k) => (
+          <div key={k.b}><span className="pv-ic"><Svg d={k.i} /></span><div><b>{k.b}</b><small>{k.s}</small>{k.k && <Ex k={k.k} />}</div></div>
+        ))}
+      </div>
+      <h2>Details</h2>
+      <div className="pv-tiles">
+        {p.meeting && (
+          <div className="pv-tile w"><span className="ti"><Svg d={I.pin} /></span><div><small>Meeting point</small><b>{p.meeting.name}</b>{p.meeting.address && <span>{p.meeting.address}</span>}{maps && <a href={maps} target="_blank" rel="noreferrer">Open in Maps →</a>}</div>{osm && <iframe className="pv-map" src={osm} title="Map" loading="lazy" />}</div>
+        )}
+        {p.included.length > 0 && (
+          <div className={half}><span className="ti"><Svg d={I.check} /></span><div><small>Included</small><Ex k="included" /><ul>{p.included.map((x) => <li key={x}>{x}</li>)}</ul></div></div>
+        )}
+        {p.bring.length > 0 && (
+          <div className={half}><span className="ti"><Svg d={I.bag} /></span><div><small>What to bring</small><ul>{p.bring.map((x) => <li key={x}>{x}</li>)}</ul></div></div>
+        )}
+        {p.groupSize && <div className="pv-tile"><span className="ti"><Svg d={users} /></span><div><small>Group size</small><Ex k="groupSize" /><b>{p.groupSize}</b></div></div>}
+        {p.ages && <div className="pv-tile"><span className="ti"><Svg d={kid} /></span><div><small>Ages</small><Ex k="ages" /><b>{p.ages}</b>{child && <span>{child.title} at child price</span>}</div></div>}
+        {important.length > 0 && (
+          <div className="pv-tile w"><span className="ti"><Svg d={I.info} /></span><div><small>Important to know</small><Ex k="important" /><ul>{important.map((x) => <li key={x}>{x}</li>)}</ul></div></div>
+        )}
+      </div>
+    </div>
+  );
+  const box = <BookBox id={p.id} title={p.title} photo={p.photos[0]?.thumb || ""} categories={p.categories} slots={p.slots} fromPrice={p.fromPrice} freeCancelHours={p.freeCancelHours} fee={FEE_PERCENT} meeting={p.meeting?.name || ""} />;
+  const top = layout === "b" || layout === "c";
+
   return (
-    <div className="pv">
+    <div className={"pv pv-l-" + layout}>
       <div className="pv-flag">Preview of the new booking page — nothing is booked or charged.</div>
       <SiteHeader id={id} />
+      <nav className="pv-switch">Layout: {["a", "b", "c", "d"].map((l) => <a key={l} className={l === layout ? "on" : ""} href={`?layout=${l}`}>{l.toUpperCase()}</a>)}</nav>
       <div className="pv-wrap">
-        <Gallery photos={p.photos} />
+        {top && <div className="pv-title">{title}</div>}
+        {!top && <Gallery photos={p.photos} variant={layout === "d" ? "film" : "strip"} />}
         <div className="pv-cols">
           <div className="pv-info">
+            {top && <div className="pv-gal"><Gallery photos={p.photos} variant={layout === "b" ? "vertical" : "strip"} /></div>}
             <div className="pv-head">
-              <h1>{p.title}</h1>
-              {p.rating && (
-                <div className="pv-rate"><Bubbles score={p.rating.score} /><b>{p.rating.score.toFixed(1)}</b><span>{p.rating.count} Tripadvisor reviews</span></div>
-              )}
+              {!top && title}
               <Clamp html={p.description} />
             </div>
-            <div className="pv-rest">
-              <div className="pv-key">
-                {key.map((k) => (
-                  <div key={k.b}><span className="pv-ic"><Svg d={k.i} /></span><div><b>{k.b}</b><small>{k.s}</small>{k.k && <Ex k={k.k} />}</div></div>
-                ))}
-              </div>
-              <h2>Details</h2>
-              <div className="pv-tiles">
-                {p.meeting && (
-                  <div className="pv-tile w"><span className="ti"><Svg d={I.pin} /></span><div><small>Meeting point</small><b>{p.meeting.name}</b>{p.meeting.address && <span>{p.meeting.address}</span>}{maps && <a href={maps} target="_blank" rel="noreferrer">Open in Maps →</a>}</div>{osm && <iframe className="pv-map" src={osm} title="Map" loading="lazy" />}</div>
-                )}
-                {p.included.length > 0 && (
-                  <div className={half}><span className="ti"><Svg d={I.check} /></span><div><small>Included</small><Ex k="included" /><ul>{p.included.map((x) => <li key={x}>{x}</li>)}</ul></div></div>
-                )}
-                {p.bring.length > 0 && (
-                  <div className={half}><span className="ti"><Svg d={I.bag} /></span><div><small>What to bring</small><ul>{p.bring.map((x) => <li key={x}>{x}</li>)}</ul></div></div>
-                )}
-                {p.groupSize && <div className="pv-tile"><span className="ti"><Svg d={users} /></span><div><small>Group size</small><Ex k="groupSize" /><b>{p.groupSize}</b></div></div>}
-                {p.ages && <div className="pv-tile"><span className="ti"><Svg d={kid} /></span><div><small>Ages</small><Ex k="ages" /><b>{p.ages}</b>{child && <span>{child.title} at child price</span>}</div></div>}
-                {important.length > 0 && (
-                  <div className="pv-tile w"><span className="ti"><Svg d={I.info} /></span><div><small>Important to know</small><Ex k="important" /><ul>{important.map((x) => <li key={x}>{x}</li>)}</ul></div></div>
-                )}
-              </div>
-            </div>
+            {rest}
           </div>
-          <BookBox id={p.id} title={p.title} photo={p.photos[0]?.thumb || ""} categories={p.categories} slots={p.slots} fromPrice={p.fromPrice} freeCancelHours={p.freeCancelHours} fee={FEE_PERCENT} meeting={p.meeting?.name || ""} />
+          {box}
         </div>
       </div>
     </div>

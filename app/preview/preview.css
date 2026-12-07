@@ -128,3 +128,34 @@
 .pv-flag+.sh+.pv-wrap,.sh+.pv-wrap{padding-top:52px}
 @media(max-width:1100px){.sh-nav a:nth-child(n+4){display:none}}
 .ck .sh+.ck-wrap{padding-top:56px}@media(max-width:860px){.sh{height:56px}.sh-nav{display:none}.sh-logo img{width:72px;height:72px}.sh-book{padding:0 18px;font-size:13px}.sh+.pv-wrap{padding-top:28px}}
+/* Layout-keuze (alleen preview) */
+.pv-switch{max-width:1180px;margin:0 auto;padding:10px 24px 0;font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.pv-switch a{display:inline-grid;place-items:center;width:30px;height:26px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none;font-weight:700}
+.pv-switch a.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.sh+.pv-switch{padding-top:44px}.sh+.pv-switch+.pv-wrap{padding-top:16px}
+/* B en C: titel boven, foto's links naast het boekingsblok */
+.pv-title{margin-bottom:16px}
+.pv-l-b .pv-cols,.pv-l-c .pv-cols{margin-top:0}
+.pv-l-b .pv-main,.pv-l-c .pv-main{aspect-ratio:3/2;max-height:none}
+.pv-gal{margin-bottom:6px}
+/* B: kolom met kleine foto's links */
+.pv-vert{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px}
+.pv-vthumbs{display:flex;flex-direction:column;gap:8px;overflow-y:auto;max-height:0;min-height:100%;scrollbar-width:none}
+.pv-vthumbs::-webkit-scrollbar{display:none}
+.pv-vthumbs button{flex:none;padding:0;border:0;border-radius:10px;overflow:hidden;opacity:.7;cursor:pointer;background:none}
+.pv-vthumbs button.on{opacity:1;outline:3px solid var(--brand);outline-offset:-3px}
+.pv-vthumbs img{width:100%;height:auto;display:block}
+/* D: fotostrook in eigen verhouding */
+.pv-film-wrap{position:relative}
+.pv-film{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:20px}
+.pv-film::-webkit-scrollbar{display:none}
+.pv-film img{height:420px;width:auto;flex:none;border-radius:16px;scroll-snap-align:start;display:block}
+.pv-film-wrap .pv-count{left:14px;bottom:14px}
+@media(max-width:860px){
+  .sh+.pv-switch{padding:36px 16px 0}
+  .pv-l-b .pv-title,.pv-l-c .pv-title{padding:0 16px}
+  .pv-gal{order:1;margin:0 -16px}.pv-head{order:1}.pv-gal+.pv-head{order:3}
+  .pv-vert{display:block}.pv-vthumbs{display:none}
+  .pv-l-b .pv-main,.pv-l-c .pv-main{aspect-ratio:4/3}
+  .pv-film img{height:260px;border-radius:0}.pv-film{border-radius:0;gap:4px}
+}
