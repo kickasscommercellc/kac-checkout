@@ -51,7 +51,7 @@ export default function BookBox(props: { id: number; title: string; photo: strin
             </div>
             <ol>
               <li><b>Your booking, sorted.</b> Instant confirmation and ticket, plus help if you need to change or cancel.</li>
-              <li><b>Safe handling of your money.</b> Your payment is processed by a certified payment partner.</li>
+              <li><b>Safe handling of your money.</b> Your booking is handled by Kick Ass Commerce and your payment is processed securely by Repayd, our certified payment partner.</li>
               <li><b>Payment costs.</b> Every payment method costs you the same.</li>
             </ol>
             <p style={{ margin: "10px 0 0", fontSize: 12.5 }}>We show you the all-in price from the start, so there are no surprises at checkout.</p>
