@@ -54,11 +54,14 @@ export default async function Preview({ params, searchParams }: { params: Promis
   ].filter(Boolean) as { i: React.ReactNode; b: string; s: string; k?: string }[];
   const maps = p.meeting?.lat ? `https://www.google.com/maps/search/?api=1&query=${p.meeting.lat},${p.meeting.lng}` : p.meeting?.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.meeting.address)}` : null;
   const important = p.important.filter((s) => s !== lastBack);
+  // Kaartje als plaatje (Google Static Maps), alleen als er een sleutel in Vercel staat.
+  const gkey = process.env.GOOGLE_MAPS_KEY;
+  const sty = ["feature:poi|visibility:off", "feature:transit|visibility:off", "feature:water|color:0xc9dcf2", "feature:landscape|color:0xf3f4f6"].map((x) => "&style=" + encodeURIComponent(x)).join("");
+  const staticMap = gkey && p.meeting?.lat ? `https://maps.googleapis.com/maps/api/staticmap?center=${p.meeting.lat},${p.meeting.lng}&zoom=15&size=640x220&scale=2&markers=color:0x3153be%7C${p.meeting.lat},${p.meeting.lng}${sty}&key=${gkey}` : null;
   const half = p.included.length > 0 && p.bring.length > 0 ? "pv-tile" : "pv-tile w";
   const users = <><circle cx="9" cy="8" r="3" /><path d="M3.5 19a5.5 5.5 0 0 1 11 0" /><circle cx="17" cy="9" r="2.4" /><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5" /></>;
   const kid = <><circle cx="8" cy="6" r="2.6" /><path d="M4 21v-6a4 4 0 0 1 8 0v6" /><circle cx="17" cy="11" r="2" /><path d="M14.3 21v-3.5a2.7 2.7 0 0 1 5.4 0V21" /></>;
   const child = p.categories.find((c) => /child|kid/i.test(c.title));
-  const osm = p.meeting?.lat ? `https://www.openstreetmap.org/export/embed.html?bbox=${p.meeting.lng! - 0.006},${p.meeting.lat - 0.004},${p.meeting.lng! + 0.006},${p.meeting.lat + 0.004}&layer=mapnik&marker=${p.meeting.lat},${p.meeting.lng}` : null;
 
   const title = (
     <>
@@ -78,7 +81,7 @@ export default async function Preview({ params, searchParams }: { params: Promis
       <h2>Details</h2>
       <div className="pv-tiles">
         {p.meeting && (
-          <div className="pv-tile w"><span className="ti"><Svg d={I.pin} /></span><div><small>Meeting point</small><b>{p.meeting.name}</b>{p.meeting.address && <span>{p.meeting.address}</span>}{maps && <a href={maps} target="_blank" rel="noreferrer">Open in Maps →</a>}</div>{osm && <iframe className="pv-map" src={osm} title="Map" loading="lazy" />}</div>
+          <div className="pv-tile w"><span className="ti"><Svg d={I.pin} /></span><div><small>Meeting point</small><b>{p.meeting.name}</b>{p.meeting.address && <span>{p.meeting.address}</span>}{maps && <a href={maps} target="_blank" rel="noreferrer">Open in Maps →</a>}{staticMap && maps && <a className="pv-smap" href={maps} target="_blank" rel="noreferrer"><img src={staticMap} alt={`Map of ${p.meeting.name}`} loading="lazy" /></a>}</div></div>
         )}
         {p.included.length > 0 && (
           <div className={half}><span className="ti"><Svg d={I.check} /></span><div><small>Included</small><Ex k="included" /><ul>{p.included.map((x) => <li key={x}>{x}</li>)}</ul></div></div>

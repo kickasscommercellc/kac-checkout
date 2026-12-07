@@ -159,3 +159,4 @@
   .pv-l-b .pv-main,.pv-l-c .pv-main{aspect-ratio:4/3}
   .pv-film img{height:260px;border-radius:0}.pv-film{border-radius:0;gap:4px}
 }
+.pv-tile.w>div{flex:1}.pv-smap{display:block;margin-top:12px}.pv-smap img{display:block;width:100%;height:auto;max-height:220px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
