@@ -22,11 +22,15 @@ export function cleanHtml(html: unknown): string {
     .trim();
 }
 
+function decode(s: string): string {
+  return s.replace(/&nbsp;/g, " ").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+}
+
 function listItems(html: unknown): string[] {
   const s = String(html || "");
   const li = [...s.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)].map((m) => m[1]);
   const parts = li.length ? li : s.split(/<br\s*\/?>|<\/p>|\n/i);
-  return parts.map((p) => p.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim()).filter(Boolean);
+  return parts.map((p) => decode(p.replace(/<[^>]+>/g, "")).trim()).filter(Boolean);
 }
 
 export interface PreviewSlot { date: string; time: string; available: number; prices: Record<number, number> }
@@ -60,20 +64,25 @@ export async function loadPreview(id: number): Promise<PreviewData> {
   const photos = [a.keyPhoto, ...(a.photos || [])]
     .filter(Boolean)
     .filter((p: any, i: number, arr: any[]) => arr.findIndex((q: any) => q.id === p.id) === i)
-    .map((p: any) => ({ large: pick(p, ["large", "preview"]), thumb: pick(p, ["preview", "thumbnail", "large"]) }))
+    .map((p: any) => {
+      const base = String(p?.originalUrl || pick(p, ["large"]) || "").split("?")[0];
+      // Geen bijsnijden: alleen de breedte begrenzen, de verhouding blijft zoals de foto is.
+      return { large: base ? `${base}?w=1600` : pick(p, ["large"]), thumb: base ? `${base}?w=480` : pick(p, ["preview", "thumbnail"]) };
+    })
     .filter((p) => p.large);
 
   const tr = a.tripAdvisorReview || a.tripadvisorReview || null;
   const rating = tr && (tr.rating || tr.averageRating) ? { score: Number(tr.rating ?? tr.averageRating), count: Number(tr.numReviews ?? tr.reviewCount ?? 0) } : null;
 
-  const rules = [...(rate?.cancellationPolicy?.penaltyRules || [])].sort((x: any, y: any) => (y.cutoffHours ?? 0) - (x.cutoffHours ?? 0));
-  const freeCancelHours = rate?.cancellationPolicy?.policyType === "NON_REFUNDABLE" ? null : rules.length ? Number(rules[0].cutoffHours ?? 0) || null : null;
+  const rules = [...((rate?.cancellationPolicy || a.cancellationPolicy)?.penaltyRules || [])].sort((x: any, y: any) => (y.cutoffHours ?? 0) - (x.cutoffHours ?? 0));
+  const cp = rate?.cancellationPolicy || a.cancellationPolicy;
+  const freeCancelHours = cp?.policyType === "NON_REFUNDABLE" ? null : Number(cp?.simpleCutoffHours ?? cp?.cutoffHours ?? (rules.length ? rules[0].cutoffHours : 0)) || null;
 
   const sp = a.startPoints?.[0];
   const adr = sp?.address;
   const geo = adr?.geoPoint || sp?.geoPoint || a.googlePlace?.geoLocationCenter;
   const meeting = sp || a.googlePlace
-    ? { name: sp?.title || a.googlePlace?.name, address: adr ? [adr.addressLine1, adr.city].filter(Boolean).join(", ") : undefined, lat: geo?.latitude ?? geo?.lat, lng: geo?.longitude ?? geo?.lng }
+    ? { name: decode(String(sp?.title || a.googlePlace?.name || "")).replace(/^meeting point:\s*/i, ""), address: adr ? [adr.addressLine1, adr.city].filter(Boolean).join(", ") : undefined, lat: geo?.latitude ?? geo?.lat, lng: geo?.longitude ?? geo?.lng }
     : null;
 
   const pricesFor = (s: any) => {
