@@ -41,7 +41,7 @@ export function Hold() {
     const t = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
     return () => clearInterval(t);
   }, []);
-  return <div className="ck-hold">⏱ Holding your spot for <b>{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</b></div>;
+  return <div className="ck-hold"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{verticalAlign:"-3px",marginRight:6}}><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M9 2h6" /></svg>Holding your spot for <b>{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</b></div>;
 }
 
 export default CheckoutForm;
