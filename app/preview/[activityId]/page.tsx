@@ -1,6 +1,7 @@
 import "../preview.css";
 import { notFound } from "next/navigation";
-import { loadPreview, previewAllowed, FEE_PERCENT } from "../../../lib/preview";
+import { loadPreview, previewAllowed, FEE_PERCENT, TERMS_URL, PRIVACY_URL } from "../../../lib/preview";
+import Legal from "./Legal";
 import Gallery from "./Gallery";
 import BookBox from "./BookBox";
 import Clamp from "./Clamp";
@@ -118,6 +119,7 @@ export default async function Preview({ params, searchParams }: { params: Promis
           </div>
           {box}
         </div>
+        <Legal terms={TERMS_URL} privacy={PRIVACY_URL} cancelText={p.cancelText} />
       </div>
     </div>
   );

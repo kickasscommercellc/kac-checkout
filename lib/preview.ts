@@ -43,6 +43,7 @@ export interface PreviewData {
   durationText: string;
   meeting: { name?: string; address?: string; lat?: number; lng?: number } | null;
   freeCancelHours: number | null;
+  cancelText: string;
   included: string[];
   bring: string[];
   important: string[];
@@ -84,6 +85,7 @@ export async function loadPreview(id: number): Promise<PreviewData> {
   const cp = rate?.cancellationPolicy || a.cancellationPolicy;
   const freeCancelHours = cp?.policyType === "NON_REFUNDABLE" ? null : Number(cp?.simpleCutoffHours ?? cp?.cutoffHours ?? (rules.length ? rules[0].cutoffHours : 0)) || null;
 
+  const cancelText = String(cp?.title || "").trim() || (freeCancelHours ? `Free cancellation up to ${freeCancelHours} hours before the start. After that, no refund is possible.` : "This booking can't be refunded.");
   const sp = a.startPoints?.[0];
   const adr = sp?.address;
   const geo = adr?.geoPoint || sp?.geoPoint || a.googlePlace?.geoLocationCenter;
@@ -125,6 +127,7 @@ export async function loadPreview(id: number): Promise<PreviewData> {
     durationText: a.durationText || "",
     meeting,
     freeCancelHours,
+    cancelText,
     included,
     bring: listItems(a.requirements),
     important,
@@ -137,3 +140,6 @@ export async function loadPreview(id: number): Promise<PreviewData> {
     fromPrice: mainPrices.length ? allIn(Math.min(...mainPrices)) : null,
   };
 }
+
+export const TERMS_URL = process.env.TERMS_URL || "https://www.kickasscommerce.com/terms-conditions";
+export const PRIVACY_URL = process.env.PRIVACY_URL || "https://www.kickasscommerce.com/privacy-cookies";

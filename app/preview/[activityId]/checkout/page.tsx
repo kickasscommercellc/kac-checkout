@@ -1,6 +1,7 @@
 import "../../preview.css";
 import { notFound } from "next/navigation";
-import { loadPreview, previewAllowed, allIn } from "../../../../lib/preview";
+import { loadPreview, previewAllowed, allIn, TERMS_URL, PRIVACY_URL } from "../../../../lib/preview";
+import Legal from "../Legal";
 import CheckoutForm, { Hold } from "./CheckoutForm";
 
 import SiteHeader from "../SiteHeader";
@@ -38,7 +39,8 @@ export default async function CheckoutPreview({ params, searchParams }: { params
         <div className="ck-main">
           <a className="ck-back" href={`/preview/${id}`}>‹ Back to {p.title}</a>
           <h1>Checkout</h1>
-          <CheckoutForm total={total} />
+          <CheckoutForm total={total} terms={TERMS_URL} privacy={PRIVACY_URL} />
+          <Legal terms={TERMS_URL} privacy={PRIVACY_URL} cancelText={p.cancelText} />
         </div>
         <aside className="ck-sum">
           <Hold />

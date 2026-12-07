@@ -8,7 +8,7 @@ const METHODS: [string, string, string?][] = [
   ["googlepay", "Google Pay"],
 ];
 
-function CheckoutForm({ total }: { total: number }) {
+function CheckoutForm({ total, terms, privacy }: { total: number; terms: string; privacy: string }) {
   const [m, setM] = useState("ideal");
   const [msg, setMsg] = useState(false);
   return (
@@ -28,7 +28,7 @@ function CheckoutForm({ total }: { total: number }) {
         ))}
         <button className="ck-pay" onClick={() => setMsg(true)}>Pay ${total.toFixed(2)}</button>
         {msg && <div className="ck-msg">This is a preview: no payment is taken and nothing is booked.</div>}
-        <div className="ck-legal">By paying you agree to the Terms and Privacy policy.</div>
+        <div className="ck-legal">By paying you agree to the <a href={terms} target="_blank" rel="noreferrer">Terms</a> and <a href={privacy} target="_blank" rel="noreferrer">Privacy policy</a>.</div>
       </div>
     </>
   );
