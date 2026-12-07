@@ -1,3 +1,4 @@
+import { alertOps } from "../../../../lib/alert";
 import { NextResponse } from "next/server";
 import { confirmReserved, abortReserved, travelDocLinks } from "../../../../lib/bokun";
 import { getPaymentStatus, classifyResultCode } from "../../../../lib/axcess";
@@ -43,7 +44,7 @@ export async function GET(req: Request) {
 
   // Bedrag en valuta moeten exact overeenkomen met de Bókun-reservering.
   if (Number(payment.amount) !== order.amount || payment.currency !== order.currency) {
-    console.error("BEDRAG WIJKT AF", { order, payment: { amount: payment.amount, currency: payment.currency } });
+    await alertOps("Bedrag wijkt af: niet bevestigd in Bókun", { boeking: order.confirmationCode, verwacht: `${order.amount} ${order.currency}`, betaald: `${payment.amount} ${payment.currency}`, axcessId: payment.id });
     return done("error");
   }
 
@@ -58,7 +59,7 @@ export async function GET(req: Request) {
     console.log("Bókun travelDocuments", { code: order.confirmationCode, keys: Object.keys((confirmed as any)?.travelDocuments ?? {}), links });
     if (links.tickets.length || links.invoice) docs = encodeDocs({ code: order.confirmationCode, ...links });
   } catch (err) {
-    console.error("BETAALD MAAR NIET BEVESTIGD", { confirmationCode: order.confirmationCode, axcess: payment.id, err });
+    await alertOps("Betaald maar NIET bevestigd in Bókun – direct opvolgen", { boeking: order.confirmationCode, bedrag: `${order.amount} ${order.currency}`, axcessId: payment.id, fout: String(err) });
     return done("attention", order.confirmationCode);
   }
   return done(outcome === "review" ? "review" : "success", order.confirmationCode);

@@ -1,3 +1,4 @@
+import { alertOps } from "../../../../lib/alert";
 import { NextResponse } from "next/server";
 import { confirmReserved, travelDocLinks } from "../../../../lib/bokun";
 import { tmtCheckTransaction } from "../../../../lib/tmt";
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
   if (check.state === "pending") return NextResponse.json({ state: "pending" });
   if (check.state === "failed") return NextResponse.json({ state: "failed", status: check.status });
   if (check.state === "mismatch") {
-    console.error("TMT TRANSACTIE KLOPT NIET", { code: order.confirmationCode, transactionId, reason: check.reason, tx: check.tx });
+    await alertOps("TMT-transactie klopt niet: niet bevestigd", { boeking: order.confirmationCode, tmtId: String(transactionId), reden: check.reason });
     return NextResponse.json({ state: "attention", redirect: done("attention") });
   }
 
@@ -47,7 +48,7 @@ export async function POST(req: Request) {
     const docs = links.tickets.length || links.invoice ? encodeDocs({ code: order.confirmationCode, ...links }) : "";
     return NextResponse.json({ state: "complete", redirect: done("success", docs) });
   } catch (err) {
-    console.error("BETAALD MAAR NIET BEVESTIGD", { code: order.confirmationCode, tmt: transactionId, err: String(err) });
+    await alertOps("Betaald maar NIET bevestigd in Bókun – direct opvolgen", { boeking: order.confirmationCode, tmtId: String(transactionId), fout: String(err) });
     return NextResponse.json({ state: "attention", redirect: done("attention") });
   }
 }
