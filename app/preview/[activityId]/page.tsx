@@ -1,7 +1,6 @@
 import "../preview.css";
 import { notFound } from "next/navigation";
 import { loadPreview, previewAllowed, FEE_PERCENT, TERMS_URL, PRIVACY_URL } from "../../../lib/preview";
-import Legal from "./Legal";
 import Gallery from "./Gallery";
 import BookBox from "./BookBox";
 import Clamp from "./Clamp";
@@ -98,7 +97,7 @@ export default async function Preview({ params, searchParams }: { params: Promis
       </div>
     </div>
   );
-  const box = <BookBox id={p.id} title={p.title} photo={p.photos[0]?.thumb || ""} categories={p.categories} slots={p.slots} fromPrice={p.fromPrice} freeCancelHours={p.freeCancelHours} fee={FEE_PERCENT} meeting={p.meeting?.name || ""} />;
+  const box = <BookBox id={p.id} title={p.title} photo={p.photos[0]?.thumb || ""} categories={p.categories} slots={p.slots} fromPrice={p.fromPrice} freeCancelHours={p.freeCancelHours} fee={FEE_PERCENT} meeting={p.meeting?.name || ""} terms={TERMS_URL} privacy={PRIVACY_URL} cancelText={p.cancelText} />;
   const top = layout === "b" || layout === "c";
 
   return (
@@ -119,7 +118,6 @@ export default async function Preview({ params, searchParams }: { params: Promis
           </div>
           {box}
         </div>
-        <Legal terms={TERMS_URL} privacy={PRIVACY_URL} cancelText={p.cancelText} />
       </div>
     </div>
   );

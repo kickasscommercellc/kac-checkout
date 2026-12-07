@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import Legal from "./Legal";
 
 type Slot = { date: string; time: string; available: number; prices: Record<number, number> };
 type Cat = { id: number; title: string; isDefault: boolean };
@@ -7,7 +8,7 @@ type Cat = { id: number; title: string; isDefault: boolean };
 const money = (n: number) => "$" + n.toFixed(2);
 const PAYS = ["ideal", "visa", "mastercard", "maestro", "discover", "diners", "applepay", "googlepay"];
 
-export default function BookBox(props: { id: number; title: string; photo: string; categories: Cat[]; slots: Slot[]; fromPrice: number | null; freeCancelHours: number | null; fee: number; meeting: string }) {
+export default function BookBox(props: { id: number; title: string; photo: string; categories: Cat[]; slots: Slot[]; fromPrice: number | null; freeCancelHours: number | null; fee: number; meeting: string; terms: string; privacy: string; cancelText: string }) {
   const { categories, slots, fee } = props;
   const allIn = (p: number) => Math.round(p * (1 + fee / 100) * 100) / 100;
   const main = categories.find((c) => c.isDefault) || categories[0];
@@ -94,6 +95,7 @@ export default function BookBox(props: { id: number; title: string; photo: strin
 
       {href ? <a className="pv-book" href={href}>{label}</a> : <button className="pv-book off" disabled>{label}</button>}
       <div className="pv-pays">{PAYS.map((p) => <span key={p}><img src={`/preview/logos/${p}.${p === "discover" || p === "diners" ? "svg" : "png"}`} alt={p} style={{ height: 18, maxWidth: "90%", objectFit: "contain" }} /></span>)}</div>
+      <Legal terms={props.terms} privacy={props.privacy} cancelText={props.cancelText} />
     </aside>
   );
 }

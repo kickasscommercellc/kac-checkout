@@ -161,13 +161,12 @@
 }
 .pv-tile.w>div{flex:1}.pv-smap{display:block;margin-top:12px}.pv-smap img{display:block;width:100%;height:auto;max-height:220px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
 .ck-li{align-items:center}.ck-ic{color:var(--muted);flex:none}
-.pv-legal{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:40px;padding:18px 0 8px;border-top:1px solid var(--line);font-size:14px}
-.pv-legal a,.pv-legal button{color:var(--brand);text-decoration:none;background:none;border:0;padding:0;font:inherit;cursor:pointer}
+.pv-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px;margin-top:12px;font-size:12px;color:var(--muted)}
+.pv-legal a,.pv-legal button,.ck-legal button{color:var(--muted);text-decoration:none;background:none;border:0;padding:0;font:inherit;cursor:pointer}
 .pv-legal a:hover,.pv-legal button:hover{text-decoration:underline}
+.ck-legal button{color:var(--text);text-decoration:underline}
 .pv-modal{position:fixed;inset:0;background:rgba(20,30,45,.45);display:grid;place-items:center;z-index:50;padding:16px}
 .pv-modal-box{position:relative;background:#fff;border-radius:18px;padding:22px;max-width:440px;width:100%;color:var(--text)}
 .pv-modal-box h4{margin:0 30px 8px 0;font-size:18px;color:var(--ink)}.pv-modal-box p{margin:0;line-height:1.55}
 .pv-modal-box .x{position:absolute;right:14px;top:12px;border:0;background:none;font-size:16px;cursor:pointer;color:var(--muted)}
 .ck-legal a{color:var(--text)}
-.ck .pv-legal{margin-top:8px;border-top:0;padding-top:4px}
-@media(max-width:860px){.pv-legal{padding:18px 16px 8px}}

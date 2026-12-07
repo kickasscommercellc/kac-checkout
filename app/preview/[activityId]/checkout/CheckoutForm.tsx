@@ -1,4 +1,5 @@
 "use client";
+import Legal from "../Legal";
 import { useEffect, useState } from "react";
 
 const METHODS: [string, string, string?][] = [
@@ -8,7 +9,7 @@ const METHODS: [string, string, string?][] = [
   ["googlepay", "Google Pay"],
 ];
 
-function CheckoutForm({ total, terms, privacy }: { total: number; terms: string; privacy: string }) {
+function CheckoutForm({ total, terms, privacy, cancelText }: { total: number; terms: string; privacy: string; cancelText: string }) {
   const [m, setM] = useState("ideal");
   const [msg, setMsg] = useState(false);
   return (
@@ -28,7 +29,7 @@ function CheckoutForm({ total, terms, privacy }: { total: number; terms: string;
         ))}
         <button className="ck-pay" onClick={() => setMsg(true)}>Pay ${total.toFixed(2)}</button>
         {msg && <div className="ck-msg">This is a preview: no payment is taken and nothing is booked.</div>}
-        <div className="ck-legal">By paying you agree to the <a href={terms} target="_blank" rel="noreferrer">Terms</a> and <a href={privacy} target="_blank" rel="noreferrer">Privacy policy</a>.</div>
+        <Legal terms={terms} privacy={privacy} cancelText={cancelText} mode="consent" />
       </div>
     </>
   );
