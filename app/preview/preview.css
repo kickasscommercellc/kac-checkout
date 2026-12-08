@@ -171,3 +171,4 @@
 .pv-modal-box .x{position:absolute;right:14px;top:12px;border:0;background:none;font-size:16px;cursor:pointer;color:var(--muted)}
 .ck-legal a{color:var(--text)}
 .ck-main .pv-legal{justify-content:flex-start;margin-top:14px}
+.pv-pop h5{margin:14px 0 6px;font-size:14px;color:var(--ink)}

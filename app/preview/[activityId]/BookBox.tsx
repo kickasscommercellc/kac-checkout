@@ -42,19 +42,19 @@ export default function BookBox(props: { id: number; title: string; photo: strin
         {pop && (
           <div className="pv-pop">
             <button className="x" aria-label="Close" onClick={() => setPop(false)}>✕</button>
-            <h4>Where does the fee go?</h4>
-            <p>This small fee covers the cost of secure payment, instant booking and support, so you can book with confidence.</p>
+            <h4>Service &amp; Transaction fee</h4>
+            <p>Our prices are all-in and already include a {fee}% Service &amp; Transaction fee. You see the full price from the start, so there are no surprises at checkout.</p>
             <div className="pv-bill">
               <div><span>{props.title.length > 28 ? "Activity" : props.title}{slot && people ? ` · ${people} ${people === 1 ? "person" : "people"}` : ""}</span><span>{slot && people ? money(base) : "—"}</span></div>
               <div className="fee"><span>Service &amp; transaction fee</span><span>{slot && people ? money(total - base) : `${fee}%`}</span></div>
               <div className="tot"><span>Total</span><span>{slot && people ? money(total) : "—"}</span></div>
             </div>
+            <h5>Where does the fee go?</h5>
             <ol>
-              <li><b>Your booking, sorted.</b> Instant confirmation and ticket, plus help if you need to change or cancel.</li>
-              <li><b>Safe handling of your money.</b> Your booking is handled by Kick Ass Commerce and your payment is processed securely by Repayd, our certified payment partner.</li>
-              <li><b>Payment costs.</b> Every payment method costs you the same.</li>
+              <li><b>Payment costs.</b> Card companies and payment providers charge a fee on every payment. That&apos;s included, so every payment method costs you the same.</li>
+              <li><b>Payment protection.</b> Your booking is handled by Kick Ass Commerce and your payment is processed and protected by Repayd (Trust My Travel), our certified payment partner. After booking you&apos;ll receive a separate email confirming your payment is protected.</li>
+              <li><b>Booking management &amp; support.</b> Our team handles your booking from start to finish, including changes, cancellations, refunds and any questions you have.</li>
             </ol>
-            <p style={{ margin: "10px 0 0", fontSize: 12.5 }}>We show you the all-in price from the start, so there are no surprises at checkout.</p>
           </div>
         )}
       </div>
