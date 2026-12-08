@@ -1,6 +1,5 @@
 "use client";
 import { useMemo, useState } from "react";
-import Legal from "./Legal";
 
 type Slot = { date: string; time: string; available: number; prices: Record<number, number> };
 type Cat = { id: number; title: string; isDefault: boolean };
@@ -95,7 +94,6 @@ export default function BookBox(props: { id: number; title: string; photo: strin
 
       {href ? <a className="pv-book" href={href}>{label}</a> : <button className="pv-book off" disabled>{label}</button>}
       <div className="pv-pays">{PAYS.map((p) => <span key={p}><img src={`/preview/logos/${p}.${p === "discover" || p === "diners" ? "svg" : "png"}`} alt={p} style={{ height: 18, maxWidth: "90%", objectFit: "contain" }} /></span>)}</div>
-      <Legal terms={props.terms} privacy={props.privacy} cancelText={props.cancelText} />
     </aside>
   );
 }
