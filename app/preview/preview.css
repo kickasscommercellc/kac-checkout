@@ -172,3 +172,4 @@
 .ck-legal a{color:var(--text)}
 .ck-main .pv-legal{justify-content:flex-start;margin-top:14px}
 .pv-pop h5{margin:14px 0 6px;font-size:14px;color:var(--ink)}
+.pv-modal .pv-pop{position:relative;top:auto;left:auto;right:auto;max-width:460px;width:100%;max-height:85vh;overflow-y:auto;text-align:left;font-size:14px;cursor:default}

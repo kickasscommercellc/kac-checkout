@@ -40,7 +40,8 @@ export default function BookBox(props: { id: number; title: string; photo: strin
       </div>
       <div className="pv-note">Price includes all fees · <button onClick={() => setPop(!pop)}>What&apos;s included?</button>
         {pop && (
-          <div className="pv-pop">
+          <div className="pv-modal" onClick={() => setPop(false)}>
+          <div className="pv-pop" role="dialog" aria-label="Service and Transaction fee" onClick={(e) => e.stopPropagation()}>
             <button className="x" aria-label="Close" onClick={() => setPop(false)}>✕</button>
             <h4>Service &amp; Transaction fee</h4>
             <p>Our prices are all-in and already include a {fee}% Service &amp; Transaction fee. You see the full price from the start, so there are no surprises at checkout.</p>
@@ -49,12 +50,13 @@ export default function BookBox(props: { id: number; title: string; photo: strin
               <div className="fee"><span>Service &amp; transaction fee</span><span>{slot && people ? money(total - base) : `${fee}%`}</span></div>
               <div className="tot"><span>Total</span><span>{slot && people ? money(total) : "—"}</span></div>
             </div>
-            <h5>Where does the {fee}% fee go?</h5>
+            <h5>Where does the fee go?</h5>
             <ol>
               <li><b>Payment costs.</b> Card companies and payment providers charge a fee on every payment. That&apos;s included, so every payment method costs you the same.</li>
-              <li><b>Payment protection.</b> Your booking is handled by Kick Ass Commerce and your payment is processed and protected by Repayd (Trust My Travel), our certified payment partner. After booking you&apos;ll receive a separate email confirming your payment is protected.</li>
+              <li><b>Payment protection.</b> Your booking is handled by Kick Ass Commerce and your payment is processed and protected by Repayd, our certified payment partner. After booking you&apos;ll receive a separate email confirming your payment is protected.</li>
               <li><b>Booking management &amp; support.</b> Our team handles your booking from start to finish, including changes, cancellations, refunds and any questions you have.</li>
             </ol>
+          </div>
           </div>
         )}
       </div>
