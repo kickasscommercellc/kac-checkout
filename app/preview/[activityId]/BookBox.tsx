@@ -49,7 +49,7 @@ export default function BookBox(props: { id: number; title: string; photo: strin
               <div className="fee"><span>Service &amp; transaction fee</span><span>{slot && people ? money(total - base) : `${fee}%`}</span></div>
               <div className="tot"><span>Total</span><span>{slot && people ? money(total) : "—"}</span></div>
             </div>
-            <h5>Where does the fee go?</h5>
+            <h5>Where does the {fee}% fee go?</h5>
             <ol>
               <li><b>Payment costs.</b> Card companies and payment providers charge a fee on every payment. That&apos;s included, so every payment method costs you the same.</li>
               <li><b>Payment protection.</b> Your booking is handled by Kick Ass Commerce and your payment is processed and protected by Repayd (Trust My Travel), our certified payment partner. After booking you&apos;ll receive a separate email confirming your payment is protected.</li>
