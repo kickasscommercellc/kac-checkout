@@ -52,8 +52,8 @@ export default function BookBox(props: { id: number; title: string; photo: strin
             </div>
             <h5>Where does the fee go?</h5>
             <ol>
-              <li><b>Payment costs.</b> Card companies and payment providers charge a fee on every payment. That&apos;s included, so every payment method costs you the same.</li>
-              <li><b>Payment protection.</b> Your booking is handled by Kick Ass Commerce and your payment is processed and protected by Repayd, our certified payment partner. After booking you&apos;ll receive a separate email confirming your payment is protected.</li>
+              <li><b>Payment costs.</b> Card companies and payment providers charge a fee on every payment.</li>
+              <li><b>Payment protection.</b> Your booking is handled by Kick Ass Commerce and your payment is processed and protected by Repayd, our certified payment partner.</li>
               <li><b>Booking management &amp; support.</b> Our team handles your booking from start to finish, including changes, cancellations, refunds and any questions you have.</li>
             </ol>
           </div>
