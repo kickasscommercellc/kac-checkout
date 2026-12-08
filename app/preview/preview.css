@@ -170,3 +170,4 @@
 .pv-modal-box h4{margin:0 30px 8px 0;font-size:18px;color:var(--ink)}.pv-modal-box p{margin:0;line-height:1.55}
 .pv-modal-box .x{position:absolute;right:14px;top:12px;border:0;background:none;font-size:16px;cursor:pointer;color:var(--muted)}
 .ck-legal a{color:var(--text)}
+.ck-main .pv-legal{justify-content:flex-start;margin-top:14px}

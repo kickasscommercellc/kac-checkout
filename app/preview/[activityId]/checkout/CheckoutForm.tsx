@@ -1,5 +1,4 @@
 "use client";
-import Legal from "../Legal";
 import { useEffect, useState } from "react";
 
 const METHODS: [string, string, string?][] = [
@@ -29,7 +28,6 @@ function CheckoutForm({ total, terms, privacy, cancelText }: { total: number; te
         ))}
         <button className="ck-pay" onClick={() => setMsg(true)}>Pay ${total.toFixed(2)}</button>
         {msg && <div className="ck-msg">This is a preview: no payment is taken and nothing is booked.</div>}
-        <Legal terms={terms} privacy={privacy} cancelText={cancelText} mode="consent" />
       </div>
     </>
   );
