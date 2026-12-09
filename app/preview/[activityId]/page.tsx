@@ -68,7 +68,7 @@ export default async function Preview({ params, searchParams }: { params: Promis
     <>
       <h1>{p.title}</h1>
       {p.rating && (
-        <div className="pv-rate"><Bubbles score={p.rating.score} /><b>{p.rating.score.toFixed(1)}</b><span>{p.rating.count} Tripadvisor reviews</span><i className="pv-dot">·</i><Share title={p.title} /></div>
+        <div className="pv-rate"><em className="pv-ta">Tripadvisor</em><Bubbles score={p.rating.score} /><b>{p.rating.score.toFixed(1)}</b><span>({p.rating.count})</span><i className="pv-dot">·</i><Share title={p.title} /></div>
       )}
       {!p.rating && <div className="pv-rate"><Share title={p.title} /></div>}
     </>
