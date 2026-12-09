@@ -14,6 +14,7 @@ export const metadata = { title: "Preview", robots: { index: false, follow: fals
 const I = {
   boat: <path d="M3 16l2 3h14l2-3zM6 16V11h10l2 5M9 11V8h4v3M2 21c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1" />,
   back: <path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" />,
+  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   ticket: <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM9 12l2 2 4-4" />,
   pin: <><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></>,
   check: <path d="M5 12l5 5L20 7" />,
@@ -49,11 +50,15 @@ export default async function Preview({ params, searchParams }: { params: Promis
   }
   const lastBack = p.comeBack || p.important.find((s) => /last boat|return boat/i.test(s));
   const Ex = ({ k }: { k: string }) => (p.demo.includes(k) ? <em className="pv-ex">Example text · fill in Bókun</em> : null);
-  const key = [
-    p.durationText && { i: I.boat, b: p.durationText, s: p.slots.length ? `Departures ${[...new Set(p.slots.map((s) => s.time))].sort()[0]} – ${[...new Set(p.slots.map((s) => s.time))].sort().slice(-1)[0]}` : "" },
-    lastBack && { i: I.back, b: "Come back when you like", s: lastBack, k: p.comeBack ? "comeBack" : "" },
-    { i: I.ticket, b: "Instant confirmation", s: "Your ticket arrives by email right away" },
-  ].filter(Boolean) as { i: React.ReactNode; b: string; s: string; k?: string }[];
+  const tset = [...new Set(p.slots.map((s) => s.time))].sort();
+  const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const hourly = tset.length > 2 && tset.every((t, i) => i === 0 || mins(t) - mins(tset[i - 1]) === 60);
+  const facts = [
+    p.durationText && { i: I.clock, t: p.durationText },
+    tset.length > 1 && { i: I.boat, t: `${hourly ? "Every hour, " : "Departures "}${tset[0]} – ${tset[tset.length - 1]}` },
+    lastBack && { i: I.back, t: "Return when you like", k: p.comeBack ? "comeBack" : "" },
+    { i: I.ticket, t: "Instant confirmation" },
+  ].filter(Boolean) as { i: React.ReactNode; t: string; k?: string }[];
   const maps = p.meeting?.lat ? `https://www.google.com/maps/search/?api=1&query=${p.meeting.lat},${p.meeting.lng}` : p.meeting?.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.meeting.address)}` : null;
   const important = p.important.filter((s) => s !== lastBack);
   // Kaartje als plaatje (Google Static Maps), alleen als er een sleutel in Vercel staat.
@@ -102,7 +107,6 @@ export default async function Preview({ params, searchParams }: { params: Promis
           {p.bring.map((x) => <li key={x}>{x}</li>)}
           {important.map((x) => <li key={x}>{x}{p.demo.includes("important") && <Ex k="important" />}</li>)}
         </ul>
-        {p.vendor && <div className="pv-supplied">Supplied by {p.vendor}</div>}
       </details>
       <details className="pv-sec pv-cxl">
         <summary><h2>Cancellation policy</h2><Chev /></summary>
@@ -125,6 +129,7 @@ export default async function Preview({ params, searchParams }: { params: Promis
             {top && <div className="pv-gal"><Gallery photos={p.photos} variant={layout === "b" ? "vertical" : "strip"} /></div>}
             <div className="pv-head">
               {!top && title}
+              <div className="pv-facts">{facts.map((f) => <div key={f.t}><Svg d={f.i} />{f.t}{f.k && <Ex k={f.k} />}</div>)}</div>
               <Clamp html={p.description} />
             </div>
             {rest}
