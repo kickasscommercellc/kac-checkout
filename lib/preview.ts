@@ -99,7 +99,7 @@ export async function loadPreview(id: number): Promise<PreviewData> {
       if (h > 0 && refund > 0) cancelLines.push(`${refund === 100 ? "Refund" : `${refund}% refund`} if cancelled at least ${span(h)} before the event`);
     });
     const last = rules[rules.length - 1];
-    if (Number(last.cutoffHours ?? 0) <= 0 && pct(last) < 100) cancelLines.push(`${100 - pct(last)}% refund if cancelled on the day of the event`);
+    if (Number(last.cutoffHours ?? 0) <= 0 && pct(last) < 100) cancelLines.push(pct(last) === 0 ? "Refund if cancelled any time before the event" : `${100 - pct(last)}% refund if cancelled on the day of the event`);
   } else if (freeCancelHours) cancelLines.push(`Refund if cancelled at least ${span(freeCancelHours)} before the event`);
   if (!cancelLines.length) cancelLines.push(freeCancelHours ? `Refund if cancelled at least ${span(freeCancelHours)} before the event` : "Non-refundable");
   const cancelText = cancelLines.join(". ") + ".";
