@@ -354,3 +354,5 @@
 .ck-timeout h4{font-size:24px;margin:0 0 14px}.ck-timeout p{color:var(--ink);font-size:16px;line-height:1.6;margin:0}
 .ck-timeout .ck-next{margin-top:24px}.ck-timeout .ck-next:disabled{opacity:.7}
 .ck-next,.ck-pay,.ck-add,.ck-pf button{font-family:inherit}
+.ck-toggle{align-items:flex-start!important;line-height:1.45}.ck-toggle .sw{margin-top:1px}
+.ck .ck-toggle{font-weight:400;font-size:14px;color:var(--text)}

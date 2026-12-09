@@ -58,7 +58,7 @@ export default function CheckoutForm(props: {
   const [open, setOpen] = useState("contact");
   const [done, setDone] = useState<Record<string, boolean>>({});
   const [tried, setTried] = useState<Record<string, boolean>>({});
-  const [c, setC] = useState({ first: "", last: "", email: "", cc: props.defaultCountry, phone: "", news: false });
+  const [c, setC] = useState({ first: "", last: "", email: "", cc: props.defaultCountry, phone: "", news: true });
   const [xq, setXq] = useState<Record<number, number>>({});
   const [ans, setAns] = useState<Record<string, string>>({});
   const [m, setM] = useState("ideal");
@@ -138,7 +138,7 @@ export default function CheckoutForm(props: {
               </div>
               <label>Email</label>
               <input type="email" value={c.email} onChange={(e) => setC({ ...c, email: e.target.value })} autoComplete="email" className={err("contact", !emailOk(c.email)) ? "bad" : ""} />
-              {hint ? <p className="ck-hint">Did you mean <button type="button" onClick={() => setC({ ...c, email: hint })}>{hint}</button>?</p> : <p className="ck-note">We&apos;ll send your booking confirmation here.</p>}
+              {hint ? <p className="ck-hint">Did you mean <button type="button" onClick={() => setC({ ...c, email: hint })}>{hint}</button>?</p> : <p className="ck-note">We&apos;ll send your booking confirmation and payment receipt here.</p>}
               <label>Phone number</label>
               <div className={"ck-phone" + (err("contact", !phoneValid) ? " bad" : "")}>
                 <select value={c.cc} onChange={(e) => setC({ ...c, cc: e.target.value })} aria-label="Country code">
@@ -150,7 +150,7 @@ export default function CheckoutForm(props: {
                 <input type="tel" value={c.phone} onChange={(e) => setC({ ...c, phone: e.target.value })} autoComplete="tel-national" placeholder="Phone number" />
               </div>
               <p className="ck-note">{err("contact", !phoneValid) ? <span className="ck-bad">Please enter a valid phone number.</span> : "In case the provider needs to reach you (e.g. weather changes)."}</p>
-              <label className="ck-toggle"><input type="checkbox" checked={c.news} onChange={(e) => setC({ ...c, news: e.target.checked })} /><span className="sw" />Email me with news and offers</label>
+              <label className="ck-toggle"><input type="checkbox" checked={c.news} onChange={(e) => setC({ ...c, news: e.target.checked })} /><span className="sw" /><span>Get emails with special offers, inspiration, tips, and other updates. You can unsubscribe at any time.</span></label>
               {err("contact", !contactOk) && <div className="ck-msg err">Please complete the highlighted fields.</div>}
               <button className="ck-next" onClick={() => next("contact")}>Next</button>
             </div>
