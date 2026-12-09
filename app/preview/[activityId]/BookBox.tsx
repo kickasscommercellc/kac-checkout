@@ -70,7 +70,7 @@ export default function BookBox(props: { id: number; title: string; photo: strin
             <h5>Where does the fee go?</h5>
             <ol>
               <li><b>Payment costs.</b> Card companies and payment providers charge a fee on every payment.</li>
-              <li><b>Booking support.</b> Your booking is handled by Kick Ass Commerce, our booking partner, from start to finish, including changes, cancellations and refunds.</li>
+              <li><b>Booking support.</b> Your booking is handled by Kick Ass Commerce, our booking partner, from start to finish.</li>
               <li><b>Payment protection.</b> Your payment is processed and protected by Repayd, our certified payment partner.</li>
             </ol>
           </div>
