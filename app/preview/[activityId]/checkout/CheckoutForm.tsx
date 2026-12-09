@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { isValidPhoneNumber } from "libphonenumber-js";
 import type { PreviewQuestion } from "../../../../lib/preview";
+import { LEGAL } from "../../../../lib/legal";
 
 const METHODS: [string, string, string?][] = [
   ["ideal", "iDEAL | Wero"],
@@ -64,6 +65,7 @@ export default function CheckoutForm(props: {
   const [m, setM] = useState("ideal");
   const [msg, setMsg] = useState("");
   const [policy, setPolicy] = useState(false);
+  const [legal, setLegal] = useState<null | "terms" | "privacy">(null);
   const [expired, setExpired] = useState(false);
   const [run, setRun] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -150,7 +152,7 @@ export default function CheckoutForm(props: {
                 <input type="tel" value={c.phone} onChange={(e) => setC({ ...c, phone: e.target.value })} autoComplete="tel-national" placeholder="Phone number" />
               </div>
               <p className="ck-note">{err("contact", !phoneValid) ? <span className="ck-bad">Please enter a valid phone number.</span> : "In case the provider needs to reach you (e.g. weather changes)."}</p>
-              <label className="ck-toggle"><input type="checkbox" checked={c.news} onChange={(e) => setC({ ...c, news: e.target.checked })} /><span className="sw" /><span>Get emails with special offers, inspiration, tips, and other updates. You can unsubscribe at any time. <a href={props.privacy} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Privacy policy</a></span></label>
+              <label className="ck-toggle"><input type="checkbox" checked={c.news} onChange={(e) => setC({ ...c, news: e.target.checked })} /><span className="sw" /><span>Get emails with special offers, inspiration, tips, and other updates. You can unsubscribe at any time. <button type="button" className="ck-lnk" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setLegal("privacy"); }}>Privacy policy</button></span></label>
               {err("contact", !contactOk) && <div className="ck-msg err">Please complete the highlighted fields.</div>}
               <button className="ck-next" onClick={() => next("contact")}>Next</button>
             </div>
@@ -227,7 +229,7 @@ export default function CheckoutForm(props: {
                   <span className="r" /><span>{t} {s && <small>{s}</small>}</span>
                 </div>
               ))}
-              <p className="ck-consent">By clicking Pay, you accept the <a href={props.terms} target="_blank" rel="noreferrer">terms and conditions</a> and <button type="button" onClick={() => setPolicy(true)}>cancellation policy</button>.</p>
+              <p className="ck-consent">By clicking Pay, you accept the <button type="button" onClick={() => setLegal("terms")}>terms and conditions</button> and <button type="button" onClick={() => setPolicy(true)}>cancellation policy</button>.</p>
               <button className="ck-pay" onClick={pay}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="4.5" y="10" width="15" height="11" rx="2.5" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /><circle cx="12" cy="15.5" r="1.3" /></svg>Pay {money(total)}</button>
               <p className="ck-secure">Payments are secure and encrypted</p>
               {msg && <div className="ck-msg">{msg}</div>}
@@ -270,6 +272,17 @@ export default function CheckoutForm(props: {
             <h4 id="ck-to-h">Your reservation timed out</h4>
             <p>Your {Math.max(1, Math.round((props.holdSeconds || 900) / 60))}-minute reservation hold has ended. We&apos;ll need to check availability before you can complete your booking.</p>
             <button className="ck-next" onClick={reserveAgain} disabled={busy}>{busy ? "Checking…" : "Reserve Again"}</button>
+          </div>
+        </div>
+      )}
+
+      {legal && (
+        <div className="pv-modal" onClick={() => setLegal(null)}>
+          <div className="pv-modal-box ck-legal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={LEGAL[legal].title}>
+            <button className="x" aria-label="Close" onClick={() => setLegal(null)}>✕</button>
+            <h4>{LEGAL[legal].title}</h4>
+            <p className="ck-legal-upd">Kick Ass Commerce, LLC · {LEGAL[legal].updated}</p>
+            <div className="ck-legal-body" dangerouslySetInnerHTML={{ __html: LEGAL[legal].html }} />
           </div>
         </div>
       )}
