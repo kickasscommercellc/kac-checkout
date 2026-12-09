@@ -40,6 +40,7 @@ export interface PreviewData {
   description: string;
   photos: { large: string; thumb: string }[];
   rating: { score: number; count: number } | null;
+  vendor: string | null;
   durationText: string;
   meeting: { name?: string; address?: string; lat?: number; lng?: number } | null;
   freeCancelHours: number | null;
@@ -124,6 +125,7 @@ export async function loadPreview(id: number): Promise<PreviewData> {
     description: cleanHtml(a.description || a.excerpt),
     photos,
     rating,
+    vendor: a.vendor?.title || null,
     durationText: a.durationText || "",
     meeting,
     freeCancelHours,

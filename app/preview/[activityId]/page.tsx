@@ -20,6 +20,7 @@ const I = {
   bag: <path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2" />,
   info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.5" /></>,
 };
+const Chev = () => <svg className="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m6 15 6-6 6 6" /></svg>;
 const Svg = ({ d }: { d: React.ReactNode }) => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{d}</svg>
 );
@@ -58,7 +59,7 @@ export default async function Preview({ params, searchParams }: { params: Promis
   // Kaartje als plaatje (Google Static Maps), alleen als er een sleutel in Vercel staat.
   const gkey = process.env.GOOGLE_MAPS_KEY;
   const sty = ["feature:poi|visibility:off", "feature:transit|visibility:off", "feature:water|color:0xc9dcf2", "feature:landscape|color:0xf3f4f6"].map((x) => "&style=" + encodeURIComponent(x)).join("");
-  const staticMap = gkey && p.meeting?.lat ? `https://maps.googleapis.com/maps/api/staticmap?center=${p.meeting.lat},${p.meeting.lng}&zoom=15&size=640x220&scale=2&markers=color:0x3153be%7C${p.meeting.lat},${p.meeting.lng}${sty}&key=${gkey}` : null;
+  const staticMap = gkey && p.meeting?.lat ? `https://maps.googleapis.com/maps/api/staticmap?center=${p.meeting.lat},${p.meeting.lng}&zoom=16&size=600x340&scale=2&markers=color:0x3153be%7C${p.meeting.lat},${p.meeting.lng}${sty}&key=${gkey}` : null;
   const half = p.included.length > 0 && p.bring.length > 0 ? "pv-tile" : "pv-tile w";
   const users = <><circle cx="9" cy="8" r="3" /><path d="M3.5 19a5.5 5.5 0 0 1 11 0" /><circle cx="17" cy="9" r="2.4" /><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5" /></>;
   const kid = <><circle cx="8" cy="6" r="2.6" /><path d="M4 21v-6a4 4 0 0 1 8 0v6" /><circle cx="17" cy="11" r="2" /><path d="M14.3 21v-3.5a2.7 2.7 0 0 1 5.4 0V21" /></>;
@@ -75,28 +76,38 @@ export default async function Preview({ params, searchParams }: { params: Promis
   );
   const rest = (
     <div className="pv-rest">
-      <div className="pv-key">
-        {key.map((k) => (
-          <div key={k.b}><span className="pv-ic"><Svg d={k.i} /></span><div><b>{k.b}</b><small>{k.s}</small>{k.k && <Ex k={k.k} />}</div></div>
-        ))}
-      </div>
-      <h2>Details</h2>
-      <div className="pv-tiles">
-        {p.meeting && (
-          <div className="pv-tile w"><span className="ti"><Svg d={I.pin} /></span><div><small>Meeting point</small><b>{p.meeting.name}</b>{p.meeting.address && <span>{p.meeting.address}</span>}{maps && <a href={maps} target="_blank" rel="noreferrer">Open in Maps →</a>}{staticMap && maps && <a className="pv-smap" href={maps} target="_blank" rel="noreferrer"><img src={staticMap} alt={`Map of ${p.meeting.name}`} loading="lazy" /></a>}</div></div>
-        )}
-        {p.included.length > 0 && (
-          <div className={half}><span className="ti"><Svg d={I.check} /></span><div><small>Included</small><Ex k="included" /><ul>{p.included.map((x) => <li key={x}>{x}</li>)}</ul></div></div>
-        )}
-        {p.bring.length > 0 && (
-          <div className={half}><span className="ti"><Svg d={I.bag} /></span><div><small>What to bring</small><ul>{p.bring.map((x) => <li key={x}>{x}</li>)}</ul></div></div>
-        )}
-        {p.groupSize && <div className="pv-tile"><span className="ti"><Svg d={users} /></span><div><small>Group size</small><Ex k="groupSize" /><b>{p.groupSize}</b></div></div>}
-        {p.ages && <div className="pv-tile"><span className="ti"><Svg d={kid} /></span><div><small>Ages</small><Ex k="ages" /><b>{p.ages}</b>{child && <span>{child.title} at child price</span>}</div></div>}
-        {important.length > 0 && (
-          <div className="pv-tile w"><span className="ti"><Svg d={I.info} /></span><div><small>Important to know</small><Ex k="important" /><ul>{important.map((x) => <li key={x}>{x}</li>)}</ul></div></div>
-        )}
-      </div>
+      {/* Rij met kernpunten (20 minutes / Come back / Instant confirmation) tijdelijk weg: Richard maakt hier iets nieuws voor. */}
+      <details className="pv-sec">
+        <summary><h2>What&apos;s included</h2><Chev /></summary>
+        <Ex k="included" />
+        {p.included.length ? <ul className="pv-ticks">{p.included.map((x) => <li key={x}><Svg d={I.check} />{x}</li>)}</ul> : null}
+      </details>
+      {p.meeting && (
+        <details className="pv-sec">
+          <summary><h2>Meeting point</h2><Chev /></summary>
+          <div className={"pv-meet" + (staticMap ? " has-map" : "")}>
+            <div className="txt">
+              <span className="pin"><Svg d={I.pin} /></span>
+              <div><b>{p.meeting.name}</b>{p.meeting.address && <span>{p.meeting.address}</span>}{maps && <a href={maps} target="_blank" rel="noreferrer">Open in Google Maps ›</a>}</div>
+            </div>
+            {staticMap && maps && <a className="map" href={maps} target="_blank" rel="noreferrer" aria-label="Open in Google Maps"><img src={staticMap} alt={`Map of ${p.meeting.name}`} loading="lazy" /></a>}
+          </div>
+        </details>
+      )}
+      <details className="pv-sec">
+        <summary><h2>Additional info</h2><Chev /></summary>
+        <ul className="pv-addl">
+          {p.groupSize && <li>{p.groupSize}{p.demo.includes("groupSize") && <Ex k="groupSize" />}</li>}
+          {p.ages && <li>{p.ages}{child ? ` · ${child.title} at child price` : ""}{p.demo.includes("ages") && <Ex k="ages" />}</li>}
+          {p.bring.map((x) => <li key={x}>{x}</li>)}
+          {important.map((x) => <li key={x}>{x}{p.demo.includes("important") && <Ex k="important" />}</li>)}
+        </ul>
+        {p.vendor && <div className="pv-supplied">Supplied by {p.vendor}</div>}
+      </details>
+      <details className="pv-sec pv-cxl">
+        <summary><h2>Cancellation policy</h2><Chev /></summary>
+        <p>{p.cancelText}</p>
+      </details>
     </div>
   );
   const box = <BookBox id={p.id} title={p.title} photo={p.photos[0]?.thumb || ""} categories={p.categories} slots={p.slots} fromPrice={p.fromPrice} freeCancelHours={p.freeCancelHours} fee={FEE_PERCENT} meeting={p.meeting?.name || ""} terms={TERMS_URL} privacy={PRIVACY_URL} cancelText={p.cancelText} />;

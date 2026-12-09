@@ -224,3 +224,33 @@
 .pv-rate .pv-sharelink svg{width:16px;height:16px}
 .pv-rate .pv-sharelink:hover{color:var(--ink)}
 .pv-ta{font-style:normal;font-size:12.5px;font-weight:700;color:var(--muted)}
+
+/* Informatie-secties (zoals Viator): kop + inklapbaar, geen tegels */
+.pv-sec{border-top:1px solid var(--line);padding:22px 0}
+.pv-sec>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;cursor:pointer}
+.pv-sec>summary::-webkit-details-marker{display:none}
+.pv-sec h2{margin:0;font-size:22px}
+.pv-sec .chev{color:var(--ink);transition:transform .15s}.pv-sec:not([open]) .chev{transform:rotate(180deg)}
+.pv-sec>summary+*{margin-top:14px}
+.pv-ticks{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}
+.pv-ticks li{display:flex;gap:10px;align-items:flex-start;color:var(--text);font-size:15.5px}
+.pv-ticks svg{flex:none;margin-top:2px;color:var(--ink)}
+.pv-meet{display:flex;gap:12px;border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:14px}
+.pv-meet .pin{color:var(--brand);flex:none;margin-top:2px}
+.pv-meet b{display:block;font-size:16px;margin-bottom:4px}.pv-meet span{display:block;color:var(--text)}
+.pv-meet a{display:inline-block;margin-top:10px;color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.pv-addl{columns:2;column-gap:36px;margin:14px 0 0;padding-left:18px;color:var(--text);font-size:15px;line-height:1.55}
+.pv-addl li{break-inside:avoid;margin-bottom:10px}.pv-addl .pv-ex{margin-left:6px}
+.pv-supplied{text-align:right;font-size:14px;color:var(--text);margin-top:4px}
+.pv-cxl p{margin:10px 0 0;color:var(--text);line-height:1.55}
+@media(max-width:860px){.pv-addl{columns:1}.pv-supplied{text-align:left}}
+.pv-key{margin-bottom:0}.pv-key+.pv-sec{border-top:0}.pv-sec:last-of-type{border-bottom:1px solid var(--line)}
+.pv-sec>summary:hover h2{text-decoration:underline;text-underline-offset:4px}
+.pv-sec{padding:20px 0}
+.pv-rest>.pv-sec:first-of-type{margin-top:28px}
+.pv-meet{align-items:stretch}.pv-meet .txt{display:flex;gap:12px;flex:1;min-width:0}
+.pv-meet.has-map{padding:0;overflow:hidden}.pv-meet.has-map .txt{padding:18px}
+.pv-meet .map{flex:0 0 52%;display:block;min-height:190px;border-left:1px solid var(--line)}
+.pv-meet .map img{display:block;width:100%;height:100%;object-fit:cover}
+@media(max-width:860px){.pv-meet.has-map{flex-direction:column}.pv-meet .map{border-left:0;border-top:1px solid var(--line);flex-basis:auto;height:200px}}
+.pv-meet a.map{margin-top:0}
