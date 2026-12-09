@@ -368,3 +368,4 @@
 .ck-phone input:focus,.ck-phone select:focus{outline:none}
 .ck-pay{display:flex;align-items:center;justify-content:center;gap:10px}.ck-secure{text-align:center;font-size:13.5px;color:var(--muted);margin:12px 0 0}
 .ck-intro a{color:var(--text);text-decoration:underline;text-underline-offset:2px}
+.ck-toggle a{color:var(--muted);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}

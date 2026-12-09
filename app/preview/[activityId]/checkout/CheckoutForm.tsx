@@ -131,7 +131,7 @@ export default function CheckoutForm(props: {
           {head("contact", "Contact details", `${c.first} ${c.last} · ${c.email}`)}
           {open === "contact" && (
             <div className="ck-body">
-              <p className="ck-intro">We&apos;ll use this to send your confirmation and updates about your booking. See our <a href={props.privacy} target="_blank" rel="noreferrer">privacy policy</a>.</p>
+              <p className="ck-intro">We&apos;ll use this to send your confirmation and updates about your booking.</p>
               <div className="ck-row">
                 <div><label>First name</label><input value={c.first} onChange={(e) => setC({ ...c, first: e.target.value })} autoComplete="given-name" className={err("contact", !c.first.trim()) ? "bad" : ""} /></div>
                 <div><label>Last name</label><input value={c.last} onChange={(e) => setC({ ...c, last: e.target.value })} autoComplete="family-name" className={err("contact", !c.last.trim()) ? "bad" : ""} /></div>
@@ -150,7 +150,7 @@ export default function CheckoutForm(props: {
                 <input type="tel" value={c.phone} onChange={(e) => setC({ ...c, phone: e.target.value })} autoComplete="tel-national" placeholder="Phone number" />
               </div>
               <p className="ck-note">{err("contact", !phoneValid) ? <span className="ck-bad">Please enter a valid phone number.</span> : "In case the provider needs to reach you (e.g. weather changes)."}</p>
-              <label className="ck-toggle"><input type="checkbox" checked={c.news} onChange={(e) => setC({ ...c, news: e.target.checked })} /><span className="sw" /><span>Get emails with special offers, inspiration, tips, and other updates. You can unsubscribe at any time.</span></label>
+              <label className="ck-toggle"><input type="checkbox" checked={c.news} onChange={(e) => setC({ ...c, news: e.target.checked })} /><span className="sw" /><span>Get emails with special offers, inspiration, tips, and other updates. You can unsubscribe at any time. <a href={props.privacy} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Privacy policy</a></span></label>
               {err("contact", !contactOk) && <div className="ck-msg err">Please complete the highlighted fields.</div>}
               <button className="ck-next" onClick={() => next("contact")}>Next</button>
             </div>
