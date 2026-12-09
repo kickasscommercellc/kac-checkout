@@ -219,3 +219,7 @@
 .pv-sharebox a:hover,.pv-sharebox>button:hover{color:var(--brand)}
 .pv-sharebox span{color:inherit;white-space:normal}.pv-sharebox{font-weight:400}
 .pv-sharebox svg{flex:none;width:24px;height:24px}
+.pv-rate .pv-sharelink{font-weight:400;color:var(--muted);gap:5px}
+.pv-rate .pv-sharelink span{color:inherit;text-decoration:underline;text-decoration-color:#b6bcc8;text-underline-offset:3px}
+.pv-rate .pv-sharelink svg{width:16px;height:16px}
+.pv-rate .pv-sharelink:hover{color:var(--ink)}
