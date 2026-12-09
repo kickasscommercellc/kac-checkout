@@ -77,13 +77,8 @@ export default async function Preview({ params, searchParams }: { params: Promis
   const rest = (
     <div className="pv-rest">
       {/* Rij met kernpunten (20 minutes / Come back / Instant confirmation) tijdelijk weg: Richard maakt hier iets nieuws voor. */}
-      <details className="pv-sec">
-        <summary><h2>What&apos;s included</h2><Chev /></summary>
-        <Ex k="included" />
-        {p.included.length ? <ul className="pv-ticks">{p.included.map((x) => <li key={x}><Svg d={I.check} />{x}</li>)}</ul> : null}
-      </details>
       {p.meeting && (
-        <details className="pv-sec">
+        <details className="pv-sec" open>
           <summary><h2>Meeting point</h2><Chev /></summary>
           <div className={"pv-meet" + (staticMap ? " has-map" : "")}>
             <div className="txt">
@@ -94,6 +89,11 @@ export default async function Preview({ params, searchParams }: { params: Promis
           </div>
         </details>
       )}
+      <details className="pv-sec" open>
+        <summary><h2>What&apos;s included</h2><Chev /></summary>
+        <Ex k="included" />
+        {p.included.length ? <ul className="pv-ticks">{p.included.map((x) => <li key={x}><Svg d={I.check} />{x}</li>)}</ul> : null}
+      </details>
       <details className="pv-sec">
         <summary><h2>Additional info</h2><Chev /></summary>
         <ul className="pv-addl">
