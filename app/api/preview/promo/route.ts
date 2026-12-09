@@ -16,9 +16,10 @@ export async function POST(req: Request) {
       .filter((e: any) => p.extras.some((x) => x.id === e.id && !x.included));
     const base = { id, rateId: p.rateId, date: String(b.d || ""), startTimeId: slot?.startTimeId, qty, extras };
     // Eerst precies zoals ingetypt, daarna in hoofdletters (codes worden meestal zo aangemaakt).
+    let used = code;
     let r = await quotePromo({ ...base, code });
-    if (!r.ok && code !== code.toUpperCase()) r = await quotePromo({ ...base, code: code.toUpperCase() });
-    return NextResponse.json(r);
+    if (!r.ok && code !== code.toUpperCase()) { used = code.toUpperCase(); r = await quotePromo({ ...base, code: used }); }
+    return NextResponse.json(r.ok ? { ...r, code: used } : r);
   } catch {
     return NextResponse.json({ ok: false });
   }

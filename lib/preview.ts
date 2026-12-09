@@ -1,5 +1,5 @@
 // Data voor de preview-productpagina: haalt product + beschikbaarheid live uit Bókun en zet het om naar wat de pagina toont.
-import { getActivity, getAvailability, getCheckoutOptions } from "./bokun";
+import { getActivity, getAvailability, getCheckoutOptions, reserveForExternalPayment, abortReserved, type BookingRequest } from "./bokun";
 
 export const FEE_PERCENT = Number(process.env.FEE_PERCENT || "4.5");
 
@@ -35,7 +35,7 @@ function listItems(html: unknown): string[] {
 
 export interface PreviewSlot { date: string; time: string; startTimeId?: number; available: number; prices: Record<number, number>; extraPrices?: Record<number, { perCategory: Record<number, number>; perUnit: number | null }> }
 export interface PreviewExtra { id: number; title: string; information: string; perPerson: boolean; maxPerBooking: number; included: boolean; required: boolean }
-export interface PreviewQuestion { id: string; label: string; help?: string; placeholder?: string; required: boolean; type: string; options?: { label: string; value: string }[]; multiple?: boolean }
+export interface PreviewQuestion { scope?: "main" | "activity"; id: string; label: string; help?: string; placeholder?: string; required: boolean; type: string; options?: { label: string; value: string }[]; multiple?: boolean }
 export interface PreviewData {
   id: number;
   title: string;
@@ -211,13 +211,14 @@ export async function loadQuestions(id: number, rateId: number | null, date: str
     const ab = (qs.activityBookings || [])[0] || {};
     const raw: any[] = [
       // Nieuwsbrief-vraag van Bókun overslaan: die staat al als schakelaar bij de contactgegevens.
-      ...(qs.mainContactDetails || []).filter((q: any) => !STANDARD_FIELDS.has(q.questionId) && !/newsletter|news and offers|marketing/i.test(`${q.questionId} ${q.label}`)),
-      ...(ab.questions || []),
+      ...(qs.mainContactDetails || []).filter((q: any) => !STANDARD_FIELDS.has(q.questionId) && !/newsletter|news and offers|marketing/i.test(`${q.questionId} ${q.label}`)).map((q: any) => ({ ...q, _scope: "main" })),
+      ...(ab.questions || []).map((q: any) => ({ ...q, _scope: "activity" })),
     ];
     const seen = new Set<string>();
     return raw
       .filter((q) => q?.questionId && !seen.has(q.questionId) && seen.add(q.questionId))
       .map((q) => ({
+        scope: q._scope as "main" | "activity",
         id: String(q.questionId),
         label: decode(String(q.label || q.title || q.questionId)),
         help: q.help ? decode(String(q.help)) : undefined,
@@ -263,4 +264,57 @@ export async function quotePromo(args: { id: number; rateId: number | null; date
   }
   if (before === null || after === null || after >= before) return { ok: false as const };
   return { ok: true as const, discount: allIn(before - after) };
+}
+
+
+/** Passagiers + extra's in Bókun-vorm (per-persoon-extra's bij iedereen, per-boeking-extra's bij de eerste). */
+function passengersFor(qty: Record<number, number>, extras: { id: number; perPerson: boolean; n: number }[]) {
+  const perPerson = extras.filter((e) => e.perPerson && e.n > 0).map((e) => ({ extraId: e.id, quantity: 1 }));
+  const perBooking = extras.filter((e) => !e.perPerson && e.n > 0).map((e) => ({ extraId: e.id, quantity: e.n }));
+  return Object.entries(qty)
+    .flatMap(([cat, n]) => Array.from({ length: Number(n) || 0 }, () => ({ pricingCategoryId: Number(cat), extras: [...perPerson] as { extraId: number; quantity: number }[] })))
+    .map((p, i) => (i === 0 ? { ...p, extras: [...p.extras, ...perBooking] } : p));
+}
+
+/** Echte reservering aan of uit voor dit product (Vercel: RESERVE_ACTIVITY_IDS). ?reserve=1 zet het aan om te testen. */
+export function reserveEnabled(id: number, flag?: string): boolean {
+  if (flag === "1") return true;
+  return (process.env.RESERVE_ACTIVITY_IDS || "").split(",").map((s) => Number(s.trim())).includes(id);
+}
+
+/**
+ * Stap 4: plek echt vasthouden in Bókun (RESERVE_FOR_EXTERNAL_PAYMENT, max. 30 min).
+ * Bedrag komt uit Bókun. Betalen + bevestigen volgt in stap 5.
+ */
+export async function reservePreview(args: {
+  id: number; rateId: number | null; date: string; startTimeId?: number; qty: Record<number, number>;
+  extras: { id: number; perPerson: boolean; n: number }[]; promoCode?: string;
+  contact: { first: string; last: string; email: string; phone: string };
+  answers: { scope: "main" | "activity"; id: string; value: string }[];
+}) {
+  const { id, rateId, date, startTimeId, qty, extras, promoCode, contact, answers } = args;
+  const val = (a: { value: string }) => a.value.split("\n").map((v) => v.trim()).filter(Boolean);
+  const booking: BookingRequest = {
+    mainContactDetails: [
+      { questionId: "firstName", values: [contact.first] },
+      { questionId: "lastName", values: [contact.last] },
+      { questionId: "email", values: [contact.email] },
+      { questionId: "phoneNumber", values: [contact.phone] },
+      ...answers.filter((a) => a.scope === "main" && a.value.trim()).map((a) => ({ questionId: a.id, values: val(a) })),
+    ],
+    activityBookings: [{
+      activityId: id, ...(rateId ? { rateId } : {}), ...(startTimeId ? { startTimeId } : {}), date,
+      passengers: passengersFor(qty, extras),
+      answers: answers.filter((a) => a.scope === "activity" && a.value.trim()).map((a) => ({ questionId: a.id, values: val(a) })),
+    }],
+    ...(promoCode ? { promoCode } : {}),
+  };
+  const { confirmationCode, raw } = await reserveForExternalPayment(booking, 0, "USD");
+  const b = raw?.booking ?? raw;
+  const total = Number(b?.totalPrice);
+  if (!Number.isFinite(total) || total < 0) {
+    await abortReserved(confirmationCode).catch(() => {});
+    throw new Error("Geen totaalbedrag in Bókun-response");
+  }
+  return { confirmationCode, total, currency: String(b?.currency || "USD") };
 }

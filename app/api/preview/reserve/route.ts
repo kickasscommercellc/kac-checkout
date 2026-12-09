@@ -1,0 +1,61 @@
+import { NextResponse } from "next/server";
+import { isValidPhoneNumber, parsePhoneNumber } from "libphonenumber-js";
+import { loadPreview, loadQuestions, previewAllowed, reservePreview, allIn } from "../../../../lib/preview";
+import { abortReserved } from "../../../../lib/bokun";
+import { encodeOrder, decodeOrder } from "../../../../lib/order";
+
+/**
+ * Stap 4: plek in Bókun vasthouden zodra de klant naar "Payment" gaat.
+ * Alles (slot, prijzen, extra's, vragen) wordt server-side opnieuw uit Bókun gehaald; de browser levert alleen keuzes.
+ * Een eerdere reservering (bv. na Edit of promocode) wordt eerst vrijgegeven.
+ */
+export async function POST(req: Request) {
+  const b = await req.json().catch(() => ({}));
+  const id = Number(b.id);
+  if (!previewAllowed(id)) return NextResponse.json({ ok: false, error: "not_allowed" }, { status: 403 });
+
+  // Vorige reservering van deze klant vrijgeven (alleen met geldig ondertekend token).
+  if (typeof b.prev === "string" && b.prev) {
+    try { await abortReserved(decodeOrder(b.prev).confirmationCode); } catch { /* al verlopen of vrijgegeven */ }
+  }
+
+  const c = b.contact || {};
+  const first = String(c.first || "").trim().slice(0, 80), last = String(c.last || "").trim().slice(0, 80);
+  const email = String(c.email || "").trim().slice(0, 200), cc = String(c.cc || "").slice(0, 2);
+  const phoneRaw = String(c.phone || "").slice(0, 40);
+  if (!first || !last || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) return NextResponse.json({ ok: false, error: "contact" }, { status: 400 });
+  let phone = "";
+  try { if (isValidPhoneNumber(phoneRaw, cc as never)) phone = parsePhoneNumber(phoneRaw, cc as never).number; } catch { /* */ }
+  if (!phone) return NextResponse.json({ ok: false, error: "phone" }, { status: 400 });
+
+  try {
+    const p = await loadPreview(id);
+    const date = String(b.d || "");
+    const slot = p.slots.find((s) => s.date === date && s.time === b.t);
+    if (!slot) return NextResponse.json({ ok: false, error: "unavailable" }, { status: 409 });
+    const qty: Record<number, number> = Object.fromEntries(Object.entries(b.qty || {}).map(([k, v]) => [Number(k), Math.max(0, Math.min(50, Number(v) || 0))]));
+    const extras = (Array.isArray(b.extras) ? b.extras : [])
+      .map((e: any) => ({ id: Number(e.id), n: Math.max(0, Math.min(50, Number(e.n) || 0)), perPerson: !!p.extras.find((x) => x.id === Number(e.id))?.perPerson }))
+      .filter((e: any) => e.n > 0 && p.extras.some((x) => x.id === e.id && !x.included));
+    // Alleen antwoorden op vragen die Bókun voor dit slot echt stelt.
+    const qs = await loadQuestions(id, p.rateId, date, slot.startTimeId, qty);
+    const given: Record<string, string> = b.answers || {};
+    const answers = qs.map((q) => ({ scope: (q.scope || "activity") as "main" | "activity", id: q.id, value: String(given[q.id] ?? "").slice(0, 2000) }));
+    if (qs.some((q) => q.required && !String(given[q.id] ?? "").trim())) return NextResponse.json({ ok: false, error: "questions" }, { status: 400 });
+    const code = String(b.promo || "").trim().slice(0, 40);
+    const promoCode = code && /^[\w-]+$/.test(code) ? code : undefined;
+
+    const r = await reservePreview({ id, rateId: p.rateId, date, startTimeId: slot.startTimeId, qty, extras, promoCode, contact: { first, last, email, phone }, answers });
+    const order = encodeOrder({
+      confirmationCode: r.confirmationCode, amount: r.total, currency: r.currency, provider: "tmt",
+      vendor: process.env.VENDOR_ID || "", expiresAt: Date.now() + 28 * 60 * 1000,
+      d: { activityId: String(id), title: p.title, date, startTime: slot.time, email, firstname: first, surname: last, country: cc, phone },
+    });
+    return NextResponse.json({ ok: true, order, ref: r.confirmationCode, total: allIn(r.total) });
+  } catch (err) {
+    console.error("preview reserve", err);
+    const msg = err instanceof Error ? err.message : String(err);
+    const unavailable = /availab|sold|capacity|no seats|not enough/i.test(msg);
+    return NextResponse.json({ ok: false, error: unavailable ? "unavailable" : "failed" }, { status: unavailable ? 409 : 502 });
+  }
+}

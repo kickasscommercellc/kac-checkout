@@ -1,4 +1,4 @@
-import { loadPreview, loadQuestions, allIn, TERMS_URL, PRIVACY_URL } from "../../../../lib/preview";
+import { loadPreview, loadQuestions, reserveEnabled, allIn, TERMS_URL, PRIVACY_URL } from "../../../../lib/preview";
 import CloseLink from "./CloseLink";
 import { countryList, TOP_COUNTRIES } from "../../../../lib/countries";
 import { getCountries, getCountryCallingCode } from "libphonenumber-js";
@@ -44,6 +44,7 @@ export default async function CheckoutView({ id, q, embed = false }: { id: numbe
         phoneCountries={phoneCountries} topPhone={topPhone} defaultCountry={defaultCountry}
         promoCtx={{ id, d: q.d || "", t: q.t || "", qty }}
         holdSeconds={Math.min(900, Math.max(5, Number(q.hold) || 900))}
+        live={reserveEnabled(id, q.reserve)}
         backHref={embed ? "" : `/preview/${id}`}
         lines={lines} pax={pax} extras={extras} questions={questions}
         back={embed ? <CloseLink key="back">‹ Back to {p.title}</CloseLink> : <a key="back" className="ck-back" href={`/preview/${id}`}>‹ Back to {p.title}</a>}

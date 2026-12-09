@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { isValidPhoneNumber } from "libphonenumber-js";
 import type { PreviewQuestion } from "../../../../lib/preview";
 import { LEGAL } from "../../../../lib/legal";
@@ -48,7 +48,7 @@ export default function CheckoutForm(props: {
   lines: CkLine[]; pax: number; extras: CkExtra[]; questions: PreviewQuestion[];
   back: React.ReactNode; phoneCountries: PhoneCountry[]; topPhone: PhoneCountry[]; defaultCountry: string;
   promoCtx: { id: number; d: string; t: string; qty: Record<number, number> };
-  holdSeconds?: number; backHref: string;
+  holdSeconds?: number; backHref: string; live?: boolean;
 }) {
   const { extras, questions, lines } = props;
   const optional = extras.filter((e) => !e.included);
@@ -69,8 +69,43 @@ export default function CheckoutForm(props: {
   const [expired, setExpired] = useState(false);
   const [run, setRun] = useState(0);
   const [busy, setBusy] = useState(false);
-  // Preview: opnieuw vasthouden = teller opnieuw starten. Live: opnieuw reserveren in Bókun; lukt dat niet, terug naar de kalender.
-  const reserveAgain = async () => { setBusy(true); await new Promise((r) => setTimeout(r, 600)); setBusy(false); setExpired(false); setRun((x) => x + 1); };
+  // Stap 4: echte reservering in Bókun (alleen als live aan staat voor dit product).
+  const [res, setRes] = useState<{ order: string; ref: string; total: number } | null>(null);
+  const [resState, setResState] = useState<"" | "busy" | "unavailable" | "failed">("");
+  const resRef = useRef<typeof res>(null);
+  useEffect(() => { resRef.current = res; }, [res]);
+  const release = (r: { order: string } | null, timeout = false) => {
+    if (!r) return;
+    fetch("/api/preview/release", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order: r.order, timeout }), keepalive: true }).catch(() => {});
+  };
+  // Pagina dicht of weg: plek direct vrijgeven.
+  useEffect(() => {
+    const bye = () => { const r = resRef.current; if (r) navigator.sendBeacon?.("/api/preview/release", new Blob([JSON.stringify({ order: r.order })], { type: "application/json" })); };
+    window.addEventListener("pagehide", bye);
+    return () => window.removeEventListener("pagehide", bye);
+  }, []);
+  const reserve = async (promoCode?: string | null): Promise<boolean> => {
+    setResState("busy");
+    try {
+      const r = await fetch("/api/preview/reserve", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...props.promoCtx, prev: resRef.current?.order || "",
+          contact: { first: c.first, last: c.last, email: c.email, cc: c.cc, phone: c.phone },
+          answers: ans, promo: promoCode === undefined ? promo?.code || "" : promoCode || "",
+          extras: xLines.map((l) => ({ id: l.id, n: optional.find((e) => e.id === l.id)?.perPerson ? 1 : l.n })),
+        }),
+      }).then((x) => x.json());
+      if (r.ok) { setRes({ order: r.order, ref: r.ref, total: r.total }); setResState(""); setExpired(false); setRun((x) => x + 1); return true; }
+      setRes(null); setResState(r.error === "unavailable" ? "unavailable" : "failed"); return false;
+    } catch { setRes(null); setResState("failed"); return false; }
+  };
+  const reserveAgain = async () => {
+    if (props.live) { setBusy(true); await reserve(); setBusy(false); return; }
+    setBusy(true); await new Promise((r) => setTimeout(r, 600)); setBusy(false); setExpired(false); setRun((x) => x + 1);
+  };
+  const onHoldEnd = () => { if (props.live && res) { release(res, true); setRes(null); } setExpired(true); };
+  const edit = (step: string) => { if (res) { release(res); setRes(null); } setResState(""); setOpen(step); };
   const [promoOpen, setPromoOpen] = useState(false);
   const [code, setCode] = useState("");
   const [promo, setPromo] = useState<{ code: string; discount: number } | null>(null);
@@ -79,6 +114,8 @@ export default function CheckoutForm(props: {
   const xLines = optional.filter((e) => xq[e.id]).map((e) => ({ id: e.id, title: e.title, n: e.perPerson ? props.pax : xq[e.id], sum: e.unit * (e.perPerson ? props.pax : xq[e.id]) }));
   const subtotal = lines.reduce((a, l) => a + l.sum, 0) + xLines.reduce((a, l) => a + l.sum, 0);
   const total = Math.max(0, subtotal - (promo?.discount || 0));
+  // Na reserveren geldt het bedrag van Bókun. Afrondingsverschil van een paar cent (all-in per persoon vs. over het totaal): bedrag van de regels aanhouden.
+  const shown = res ? (Math.abs(res.total - total) <= 0.05 ? total : res.total) : total;
   // Korting opnieuw controleren als de extra's veranderen (bedrag kan afhangen van de inhoud).
   useEffect(() => { if (promo) setPromo(null); /* eslint-disable-next-line */ }, [JSON.stringify(xq)]);
 
@@ -95,9 +132,14 @@ export default function CheckoutForm(props: {
     if (step === "details" && !detailsOk) return;
     setDone({ ...done, [step]: true });
     setOpen(steps[steps.indexOf(step) + 1]);
+    if (props.live && steps[steps.indexOf(step) + 1] === "pay") reserve();
     setTimeout(() => document.getElementById("ck-" + steps[steps.indexOf(step) + 1])?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   };
-  const pay = () => { if (expired) return; setMsg("This is a preview: no payment is taken and nothing is booked."); };
+  const pay = () => {
+    if (expired) return;
+    if (props.live) { setMsg(res ? `Your spot is held in Bókun (ref ${res.ref}). Payment will be connected in the next step.` : "We couldn't hold your spot yet."); return; }
+    setMsg("This is a preview: no payment is taken and nothing is booked.");
+  };
   const applyPromo = async () => {
     if (!code.trim()) return;
     setPromoState("busy");
@@ -106,7 +148,11 @@ export default function CheckoutForm(props: {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...props.promoCtx, code: code.trim(), extras: xLines.map((l) => ({ id: l.id, n: optional.find((e) => e.id === l.id)?.perPerson ? 1 : l.n })) }),
       }).then((x) => x.json());
-      if (r.ok) { setPromo({ code: code.trim().toUpperCase(), discount: r.discount }); setPromoState(""); setPromoOpen(false); }
+      if (r.ok) {
+        const used = String(r.code || code.trim());
+        if (props.live && res && !(await reserve(used))) { setPromoState("bad"); return; }
+        setPromo({ code: used, discount: r.discount }); setPromoState(""); setPromoOpen(false);
+      }
       else setPromoState("bad");
     } catch { setPromoState("bad"); }
   };
@@ -117,7 +163,7 @@ export default function CheckoutForm(props: {
     return (
       <div className="ck-sh">
         <h2><span className={"ck-n" + (done[step] && !isOpen ? " ok" : "")}>{done[step] && !isOpen ? "✓" : n}</span>{title}</h2>
-        {!isOpen && done[step] && <><span className="ck-sum1">{summary}</span><button className="ck-edit" onClick={() => setOpen(step)}>Edit</button></>}
+        {!isOpen && done[step] && <><span className="ck-sum1">{summary}</span><button className="ck-edit" onClick={() => edit(step)}>Edit</button></>}
       </div>
     );
   };
@@ -224,13 +270,16 @@ export default function CheckoutForm(props: {
           {head("pay", "Payment", "")}
           {open === "pay" && (
             <div className="ck-body">
+              {props.live && resState === "busy" && !res && <div className="ck-msg">Holding your spot…</div>}
+              {props.live && resState === "unavailable" && <div className="ck-msg err">Sorry, this time is no longer available. {props.backHref ? <a href={props.backHref}>Choose another time</a> : "Please choose another time."}</div>}
+              {props.live && resState === "failed" && <div className="ck-msg err">We couldn&apos;t hold your spot. <button type="button" className="ck-lnk" onClick={() => reserve()}>Try again</button></div>}
               {METHODS.map(([k, t, s]) => (
                 <div key={k} className={"ck-pm" + (m === k ? " on" : "")} onClick={() => setM(k)} role="radio" aria-checked={m === k}>
                   <span className="r" /><span>{t} {s && <small>{s}</small>}</span>
                 </div>
               ))}
               <p className="ck-consent">By clicking Pay, you accept the <button type="button" onClick={() => setLegal("terms")}>terms and conditions</button> and <button type="button" onClick={() => setPolicy(true)}>cancellation policy</button>.</p>
-              <button className="ck-pay" onClick={pay}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="4.5" y="10" width="15" height="11" rx="2.5" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /><circle cx="12" cy="15.5" r="1.3" /></svg>Pay {money(total)}</button>
+              <button className="ck-pay" onClick={pay} disabled={props.live && (!res || resState === "busy")}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="4.5" y="10" width="15" height="11" rx="2.5" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /><circle cx="12" cy="15.5" r="1.3" /></svg>Pay {money(shown)}</button>
               <p className="ck-secure">Payments are secure and encrypted</p>
               {msg && <div className="ck-msg">{msg}</div>}
             </div>
@@ -239,7 +288,7 @@ export default function CheckoutForm(props: {
       </div>
 
       <aside className="ck-sum">
-        <Hold seconds={props.holdSeconds} run={run} onEnd={() => setExpired(true)} />
+        {(!props.live || res || expired) && <Hold seconds={props.holdSeconds} run={run} onEnd={onHoldEnd} />}
         <div className="ck-sb">
           <div className="ck-prod">{props.photo && <img src={props.photo} alt="" />}<b>{props.title}</b></div>
           {props.whenText && <div className="ck-li"><Ic d={CAL} />{props.whenText}</div>}
@@ -250,7 +299,7 @@ export default function CheckoutForm(props: {
           {props.cancelByText && <div className="ck-cx"><b>✓ Free cancellation</b><br />{props.cancelByText}</div>}
           <div className="ck-promo">
             {promo ? (
-              <div className="ck-li ck-disc"><Ic d={TAG} />Promo {promo.code}<button onClick={() => { setPromo(null); setCode(""); }}>Remove</button><span className="v">−{money(promo.discount)}</span></div>
+              <div className="ck-li ck-disc"><Ic d={TAG} />Promo {promo.code}<button onClick={() => { setPromo(null); setCode(""); if (props.live && res) reserve(null); }}>Remove</button><span className="v">−{money(promo.discount)}</span></div>
             ) : promoOpen ? (
               <div className="ck-pf">
                 <input value={code} onChange={(e) => { setCode(e.target.value); setPromoState(""); }} onKeyDown={(e) => e.key === "Enter" && applyPromo()} placeholder="Promo code" aria-label="Promo code" autoFocus />
@@ -261,7 +310,7 @@ export default function CheckoutForm(props: {
               <button className="ck-plink" onClick={() => setPromoOpen(true)}><Ic d={TAG} />Enter promo code</button>
             )}
           </div>
-          <div className="ck-tot"><span>Total (USD)</span><b>{money(total)}</b></div>
+          <div className="ck-tot"><span>Total (USD)</span><b>{money(shown)}</b></div>
           <div className="ck-allin">All-in price</div>
         </div>
       </aside>
@@ -271,7 +320,12 @@ export default function CheckoutForm(props: {
           <div className="pv-modal-box">
             <h4 id="ck-to-h">Your reservation timed out</h4>
             <p>Your {Math.max(1, Math.round((props.holdSeconds || 900) / 60))}-minute reservation hold has ended. We&apos;ll need to check availability before you can complete your booking.</p>
-            <button className="ck-next" onClick={reserveAgain} disabled={busy}>{busy ? "Checking…" : "Reserve Again"}</button>
+            {props.live && resState === "unavailable" ? (
+              <><p className="ck-to-na">Sorry, this time is no longer available.</p>{props.backHref ? <a className="ck-next" href={props.backHref}>Choose another time</a> : <p>Please close this window and choose another time.</p>}</>
+            ) : (
+              <>{props.live && resState === "failed" && <p className="ck-to-na">Something went wrong. Please try again.</p>}
+              <button className="ck-next" onClick={reserveAgain} disabled={busy}>{busy ? "Checking…" : "Reserve Again"}</button></>
+            )}
           </div>
         </div>
       )}
