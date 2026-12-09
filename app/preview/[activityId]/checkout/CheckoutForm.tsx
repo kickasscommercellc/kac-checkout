@@ -99,8 +99,8 @@ export default function CheckoutForm(props: {
           extras: xLines.map((l) => ({ id: l.id, n: optional.find((e) => e.id === l.id)?.perPerson ? 1 : l.n })),
         }),
       }).then((x) => x.json());
-      if (r.ok) { setRes({ order: r.order, ref: r.ref, total: r.total, currency: r.currency || "USD" }); setPayW(null); setResState(""); setExpired(false); setRun((x) => x + 1); return true; }
-      setRes(null); setResState(r.error === "unavailable" ? "unavailable" : "failed"); return false;
+      if (r.ok) { const nr = { order: r.order, ref: r.ref, total: r.total, currency: r.currency || "USD" }; resRef.current = nr; setRes(nr); setPayW(null); setResState(""); setExpired(false); setRun((x) => x + 1); return true; }
+      resRef.current = null; setRes(null); setResState(r.error === "unavailable" ? "unavailable" : "failed"); return false;
     } catch { setRes(null); setResState("failed"); return false; }
   };
   const reserveAgain = async () => {
