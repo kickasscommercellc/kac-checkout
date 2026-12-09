@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { loadPreview, previewAllowed, FEE_PERCENT, TERMS_URL, PRIVACY_URL } from "../../../lib/preview";
 import Gallery from "./Gallery";
 import BookBox from "./BookBox";
+import Share from "./Share";
 import Clamp from "./Clamp";
 
 import SiteHeader from "./SiteHeader";
@@ -65,7 +66,7 @@ export default async function Preview({ params, searchParams }: { params: Promis
 
   const title = (
     <>
-      <h1>{p.title}</h1>
+      <div className="pv-h1row"><h1>{p.title}</h1><Share /></div>
       {p.rating && (
         <div className="pv-rate"><Bubbles score={p.rating.score} /><b>{p.rating.score.toFixed(1)}</b><span>{p.rating.count} Tripadvisor reviews</span></div>
       )}
