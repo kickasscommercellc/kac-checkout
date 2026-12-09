@@ -146,7 +146,7 @@ export default function CheckoutForm(props: {
                   <option disabled>──────────</option>
                   {props.phoneCountries.map((p) => <option key={p.code} value={p.code}>{p.name} (+{p.dial})</option>)}
                 </select>
-                <span className="dial">+{dial}</span>
+                <span className="dial">{c.cc} (+{dial})</span>
                 <input type="tel" value={c.phone} onChange={(e) => setC({ ...c, phone: e.target.value })} autoComplete="tel-national" placeholder="Phone number" />
               </div>
               <p className="ck-note">{err("contact", !phoneValid) ? <span className="ck-bad">Please enter a valid phone number.</span> : "In case the provider needs to reach you (e.g. weather changes)."}</p>

@@ -356,3 +356,13 @@
 .ck-next,.ck-pay,.ck-add,.ck-pf button{font-family:inherit}
 .ck-toggle{align-items:flex-start!important;line-height:1.45}.ck-toggle .sw{margin-top:1px}
 .ck .ck-toggle{font-weight:400;font-size:14px;color:var(--text)}
+/* Telefoon zoals Viator: één vak, landcode links in grijs, half zo breed */
+.ck-phone{display:grid;grid-template-columns:120px minmax(0,1fr);gap:0;max-width:340px;border:1px solid #d6dbe6;border-radius:12px;overflow:hidden;margin-bottom:12px;background:#fff}
+.ck .ck-phone select,.ck .ck-phone input{border:0;border-radius:0;margin:0;height:46px;box-shadow:none}
+.ck .ck-phone select{background:#f3f4f6;border-right:1px solid #d6dbe6;cursor:pointer}
+.ck-phone .dial{left:12px;top:13px;font-size:15px}
+.ck-phone .dial:after{content:"  ⌄";font-size:13px;color:var(--ink)}
+.ck-phone:focus-within{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.ck-phone.bad{border-color:#ef4444;box-shadow:0 0 0 1px #ef4444}.ck-phone.bad input{box-shadow:none!important}
+@media(max-width:860px){.ck-phone{max-width:none;grid-template-columns:118px minmax(0,1fr)}}
+.ck-phone input:focus,.ck-phone select:focus{outline:none}
