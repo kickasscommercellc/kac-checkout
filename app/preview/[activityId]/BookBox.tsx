@@ -69,10 +69,10 @@ export default function BookBox(props: { id: number; title: string; photo: strin
           <div className="pv-pop" role="dialog" aria-label="Service and Transaction fee" onClick={(e) => e.stopPropagation()}>
             <button className="x" aria-label="Close" onClick={() => setPop(false)}>✕</button>
             <h4>Service &amp; Transaction fee</h4>
-            <p>Our prices are all-in and already include a {fee}% Service &amp; Transaction fee. You see the full price from the start, so there are no surprises at checkout.</p>
+            <p>Our prices are all-in and already include a Service &amp; Transaction fee. You see the full price from the start, so there are no surprises at checkout.</p>
             <div className="pv-bill">
               <div><span>{props.title.length > 28 ? "Activity" : props.title}{slot && people ? ` · ${people} ${people === 1 ? "person" : "people"}` : ""}</span><span>{slot && people ? money(base) : "—"}</span></div>
-              <div className="fee"><span>Service &amp; transaction fee</span><span>{slot && people ? money(total - base) : `${fee}%`}</span></div>
+              <div className="fee"><span>Service &amp; transaction fee</span><span>{slot && people ? money(total - base) : "—"}</span></div>
               <div className="tot"><span>Total</span><span>{slot && people ? money(total) : "—"}</span></div>
             </div>
             <h5>Where does the fee go?</h5>

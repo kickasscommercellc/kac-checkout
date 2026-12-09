@@ -7,11 +7,27 @@ type Photo = { large: string; thumb: string };
 export default function Gallery({ photos, variant = "strip" }: { photos: Photo[]; variant?: "strip" | "vertical" | "film" }) {
   const [i, setI] = useState(0);
   const [all, setAll] = useState(false);
+  const [zoom, setZoom] = useState<number | null>(null); // grote weergave (lightbox)
+  const zx = useRef<number | null>(null);
   const thumbs = useRef<HTMLDivElement>(null);
   const film = useRef<HTMLDivElement>(null);
   const x0 = useRef<number | null>(null);
   const n = photos.length;
   const go = (k: number) => setI((k + n) % n);
+  useEffect(() => {
+    if (zoom === null) return;
+    const k = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setZoom(null);
+      if (e.key === "ArrowRight") setZoom((z) => (z === null ? z : (z + 1) % n));
+      if (e.key === "ArrowLeft") setZoom((z) => (z === null ? z : (z - 1 + n) % n));
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [zoom, n]);
+  const lbStrip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (zoom !== null) lbStrip.current?.children[zoom]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+  }, [zoom]);
   useEffect(() => {
     thumbs.current?.children[i]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
   }, [i]);
@@ -36,7 +52,7 @@ export default function Gallery({ photos, variant = "strip" }: { photos: Photo[]
       onTouchStart={(e) => (x0.current = e.touches[0].clientX)}
       onTouchEnd={(e) => { if (x0.current == null) return; const d = e.changedTouches[0].clientX - x0.current; if (Math.abs(d) > 40) go(i + (d < 0 ? 1 : -1)); x0.current = null; }}>
       <div className="bg" style={{ backgroundImage: `url(${photos[i].large})` }} />
-      <img src={photos[i].large} alt="" />
+      <img src={photos[i].large} alt="" onClick={() => setZoom(i)} style={{ cursor: "zoom-in" }} />
       <button className="pv-count" onClick={() => setAll(true)} aria-label="Show all photos">{i + 1} / {n}</button>
       {n > 1 && <><button className="pv-nav l" aria-label="Previous photo" onClick={() => go(i - 1)}>‹</button><button className="pv-nav r" aria-label="Next photo" onClick={() => go(i + 1)}>›</button></>}
       <div className="pv-dots">{photos.map((_, k) => <i key={k} className={k === i ? "on" : ""} />)}</div>
@@ -63,10 +79,35 @@ export default function Gallery({ photos, variant = "strip" }: { photos: Photo[]
       <div className="hd"><b>{n} photos</b><button aria-label="Close" onClick={() => setAll(false)}>✕</button></div>
       <div className="gr">
         {photos.map((p, k) => (
-          <button key={k} onClick={() => { setI(k); setAll(false); }} aria-label={`Show photo ${k + 1}`}><img src={p.large} alt="" loading="lazy" /></button>
+          <button key={k} onClick={() => { setI(k); setZoom(k); }} aria-label={`Show photo ${k + 1}`}><img src={p.large} alt="" loading="lazy" /></button>
         ))}
       </div>
     </div>
   );
-  return variant === "vertical" ? <div className="pv-vert">{list}{main}{grid}</div> : <div>{main}{list}{grid}</div>;
+  const lightbox = zoom !== null && (
+    <div className="pv-lightbox" role="dialog" aria-label="Photo viewer" onClick={() => setZoom(null)}>
+      <div className="lb-in" onClick={(e) => e.stopPropagation()}>
+        <div className="lb-photo"
+          onTouchStart={(e) => (zx.current = e.touches[0].clientX)}
+          onTouchEnd={(e) => { if (zx.current == null) return; const d = e.changedTouches[0].clientX - zx.current; if (Math.abs(d) > 40) setZoom((zoom + (d < 0 ? 1 : -1) + n) % n); zx.current = null; }}>
+          <div className="lb-bg" style={{ backgroundImage: `url(${photos[zoom].large})` }} />
+          <img src={photos[zoom].large.replace(/w=\d+/, "w=2000")} alt="" />
+          <button className="lb-btn x" aria-label="Close" onClick={() => setZoom(null)}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+          {n > 1 && <>
+            <button className="lb-btn l" aria-label="Previous photo" onClick={() => setZoom((zoom - 1 + n) % n)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5m6-6-6 6 6 6" /></svg></button>
+            <button className="lb-btn r" aria-label="Next photo" onClick={() => setZoom((zoom + 1) % n)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></button>
+          </>}
+          <span className="lb-cnt">{zoom + 1} / {n}</span>
+        </div>
+        {n > 1 && (
+          <div className="lb-strip" ref={lbStrip}>
+            {photos.map((p, k) => (
+              <button key={k} className={k === zoom ? "on" : ""} onClick={() => setZoom(k)} aria-label={`Photo ${k + 1}`}><img src={p.thumb} alt="" loading="lazy" /></button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+  return variant === "vertical" ? <div className="pv-vert">{list}{main}{grid}{lightbox}</div> : <div>{main}{list}{grid}{lightbox}</div>;
 }

@@ -276,3 +276,20 @@
 .pv-embed .pv-flag{display:none}
 .pv-embed{min-height:0}.kac-embed,.kac-embed body{overflow:hidden}
 .pv-embed-cal{padding:2px 12px 26px;background:transparent}
+/* Foto groot bekijken (lightbox) */
+.pv-lightbox{position:fixed;inset:0;z-index:70;background:rgba(15,30,45,.88);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:28px}
+.pv-lightbox .lb-in{width:min(1300px,100%);max-height:100%;display:flex;flex-direction:column;gap:14px}
+.pv-lightbox .lb-photo{position:relative;border-radius:22px;overflow:hidden;background:#0b1520;height:min(72vh,860px)}
+.pv-lightbox .lb-photo img{position:relative;display:block;width:100%;height:100%;object-fit:contain}
+.pv-lightbox .lb-bg{position:absolute;inset:-30px;background:center/cover;filter:blur(24px) brightness(.75)}
+.pv-lightbox .lb-btn{position:absolute;width:56px;height:56px;border-radius:50%;border:0;background:#fff;color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+.pv-lightbox .lb-btn.x{top:20px;right:20px;color:#1f4e79}.pv-lightbox .lb-btn.l{left:20px;top:50%;transform:translateY(-50%)}.pv-lightbox .lb-btn.r{right:20px;top:50%;transform:translateY(-50%)}
+.pv-lightbox .lb-btn:hover{background:#f3f5f9}
+.pv-lightbox .lb-cnt{position:absolute;left:20px;bottom:20px;background:rgba(20,35,45,.72);color:#fff;font-weight:700;font-size:15px;padding:7px 14px;border-radius:999px}
+.pv-lightbox .lb-strip{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.pv-lightbox .lb-strip::-webkit-scrollbar{display:none}
+.pv-lightbox .lb-strip button{flex:0 0 118px;height:82px;padding:0;border:0;border-radius:12px;overflow:hidden;cursor:pointer;opacity:.75;background:none}
+.pv-lightbox .lb-strip button.on{opacity:1;outline:3px solid #fff;outline-offset:-3px}
+.pv-lightbox .lb-strip img{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:860px){.pv-lightbox{padding:12px}.pv-lightbox .lb-photo{height:min(60vh,520px);border-radius:16px}.pv-lightbox .lb-btn{width:44px;height:44px}.pv-lightbox .lb-btn.x{top:12px;right:12px}.pv-lightbox .lb-btn.l{left:10px}.pv-lightbox .lb-btn.r{right:10px}.pv-lightbox .lb-strip button{flex-basis:84px;height:60px}}
+.kac-embed .pv-lightbox{top:var(--vpt,0px);bottom:auto;height:var(--vph,100vh)}
