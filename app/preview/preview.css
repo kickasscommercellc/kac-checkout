@@ -293,3 +293,57 @@
 .pv-lightbox .lb-strip img{width:100%;height:100%;object-fit:cover;display:block}
 @media(max-width:860px){.pv-lightbox{padding:12px}.pv-lightbox .lb-photo{height:min(60vh,520px);border-radius:16px}.pv-lightbox .lb-btn{width:44px;height:44px}.pv-lightbox .lb-btn.x{top:12px;right:12px}.pv-lightbox .lb-btn.l{left:10px}.pv-lightbox .lb-btn.r{right:10px}.pv-lightbox .lb-strip button{flex-basis:84px;height:60px}}
 .kac-embed .pv-lightbox{top:var(--vpt,0px);bottom:auto;height:var(--vph,100vh)}
+/* Checkout: extra's, boekingsvragen, nieuwsbrief, akkoord */
+.ck-legalwrap{max-width:1080px;margin:-10px auto 0;padding:0 24px 30px}.ck-legalwrap .pv-legal{justify-content:flex-start}
+.ck-card h2 small{font-size:13px;font-weight:500;color:var(--muted);margin-left:2px}
+.ck-toggle{display:flex!important;align-items:center;gap:10px;margin-top:14px;font-size:14.5px;font-weight:500;color:var(--text);cursor:pointer}
+.ck-toggle input{position:absolute;opacity:0;width:0;height:0}
+.ck-toggle .sw{flex:none;width:40px;height:24px;border-radius:999px;background:#d6dae3;position:relative;transition:background .15s}
+.ck-toggle .sw:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .15s}
+.ck-toggle input:checked+.sw{background:var(--brand)}.ck-toggle input:checked+.sw:after{left:19px}
+.ck-toggle input:focus-visible+.sw{outline:2px solid var(--brand);outline-offset:2px}
+.ck-x{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--line)}.ck-x:first-of-type{border-top:0}
+.ck-x .t{flex:1;min-width:0}.ck-x .t b{display:block;font-size:15.5px}.ck-x .t span{display:block;font-size:13.5px;color:var(--muted);margin-top:2px}.ck-x .t em{display:block;font-style:normal;font-weight:600;font-size:14px;margin-top:4px;color:var(--ink)}
+.ck-add{flex:none;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 16px;border-radius:999px;border:1.5px solid var(--brand);background:#fff;color:var(--brand);font-weight:700;font-size:14px;cursor:pointer}
+.ck-add .ck-ic{margin:0}.ck-add.on{background:var(--brand-soft);border-color:var(--brand-soft)}
+.ck-q{margin-bottom:14px}.ck-q:last-child{margin-bottom:0}.ck-q label small{font-weight:400;color:var(--muted)}
+.ck-help{margin:-2px 0 8px;font-size:13px;color:var(--muted)}
+.ck-q textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:15px;box-sizing:border-box}
+.ck-check{display:flex!important;align-items:flex-start;gap:10px;font-size:14.5px;font-weight:400;color:var(--text);cursor:pointer}
+.ck-check input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--brand)}
+.ck-terms{margin:16px 0 4px;line-height:1.45}.ck-terms a,.ck-terms button{color:var(--brand);text-decoration:underline;background:none;border:0;padding:0;font:inherit;cursor:pointer}
+.ck-terms.err{color:#b91c1c}.ck-terms.err input{outline:2px solid #ef4444;outline-offset:1px;border-radius:4px}
+.ck-pay.off{opacity:.55}
+.ck-msg.err{background:#fdecec;color:#b91c1c}
+.ck-xl{color:var(--text)}.ck-inc{font-size:13px;color:var(--muted);margin:2px 0 10px 28px}
+@media(max-width:860px){.ck-legalwrap{padding:0 16px 24px}}
+/* Checkout met uitklapstappen */
+.ck-step{padding:18px 22px}.ck-step.open{padding-bottom:22px}
+.ck-step:not(.open) .ck-sh h2{color:var(--muted)}.ck-step:not(.open) .ck-n{background:#c3c9d4}
+.ck-sh{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ck-sh h2{margin:0}
+.ck-step .ck-n.ok{background:var(--green)!important}
+.ck-step:has(.ck-n.ok) .ck-sh h2{color:var(--ink)}
+.ck-sum1{flex:1;min-width:0;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ck-edit{margin-left:auto;border:0;background:none;color:var(--brand);font-weight:700;font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.ck-body{margin-top:16px}.ck-intro{margin:-4px 0 14px;font-size:14px;color:var(--muted)}
+.ck-body h3{font-size:15.5px;margin:0 0 6px}.ck-body h3 small{font-weight:500;color:var(--muted);font-size:13px}.ck-body h3.sep{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+.ck-note,.ck-hint{margin:-6px 0 14px;font-size:12.5px;color:var(--muted)}
+.ck-hint{color:#92400e}.ck-hint button{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--brand);text-decoration:underline;cursor:pointer}
+.ck-bad{color:#b91c1c}
+.ck input.bad,.ck select.bad,.ck textarea.bad{border-color:#ef4444;box-shadow:0 0 0 1px #ef4444}
+.ck-phone{position:relative;display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px}
+.ck-phone select{color:transparent;text-shadow:none}.ck-phone select option{color:var(--ink)}
+.ck-phone .dial{position:absolute;left:14px;top:13px;font-size:16px;pointer-events:none;color:var(--ink)}
+.ck-phone .dial:after{content:" ▾";font-size:11px;color:var(--muted)}
+.ck-phone.bad input{border-color:#ef4444;box-shadow:0 0 0 1px #ef4444}
+.ck-next{display:block;min-width:160px;height:48px;padding:0 28px;margin-top:16px;border:0;border-radius:999px;background:var(--brand);color:#fff;font-weight:700;font-size:16px;cursor:pointer}
+.ck-promo{margin:4px 0 6px}
+.ck-plink{display:inline-flex;align-items:center;gap:8px;border:0;background:none;padding:6px 0;font:inherit;font-size:14px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ck-plink .ck-ic{margin:0}
+.ck-pf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.ck .ck-pf input{height:42px;margin:0;text-transform:uppercase}
+.ck-pf button{height:42px;padding:0 16px;border-radius:12px;border:1.5px solid var(--brand);background:#fff;color:var(--brand);font-weight:700;cursor:pointer}
+.ck-pf button:disabled{opacity:.5;cursor:default}
+.ck-pf p{grid-column:1/-1;margin:2px 0 0;font-size:13px;color:#b91c1c}
+.ck-disc{color:var(--green)}.ck-disc .v{color:var(--green)}.ck-disc button{border:0;background:none;color:var(--muted);font-size:12.5px;text-decoration:underline;cursor:pointer;margin-left:6px}
+@media(max-width:860px){.ck-phone{grid-template-columns:120px minmax(0,1fr)}.ck-next{width:100%}}

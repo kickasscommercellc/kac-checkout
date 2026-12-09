@@ -1,5 +1,5 @@
 // Data voor de preview-productpagina: haalt product + beschikbaarheid live uit Bókun en zet het om naar wat de pagina toont.
-import { getActivity, getAvailability } from "./bokun";
+import { getActivity, getAvailability, getCheckoutOptions } from "./bokun";
 
 export const FEE_PERCENT = Number(process.env.FEE_PERCENT || "4.5");
 
@@ -33,7 +33,9 @@ function listItems(html: unknown): string[] {
   return parts.map((p) => decode(p.replace(/<[^>]+>/g, "")).trim()).filter(Boolean);
 }
 
-export interface PreviewSlot { date: string; time: string; available: number; prices: Record<number, number> }
+export interface PreviewSlot { date: string; time: string; startTimeId?: number; available: number; prices: Record<number, number>; extraPrices?: Record<number, { perCategory: Record<number, number>; perUnit: number | null }> }
+export interface PreviewExtra { id: number; title: string; information: string; perPerson: boolean; maxPerBooking: number; included: boolean; required: boolean }
+export interface PreviewQuestion { id: string; label: string; help?: string; placeholder?: string; required: boolean; type: string; options?: { label: string; value: string }[]; multiple?: boolean }
 export interface PreviewData {
   id: number;
   title: string;
@@ -55,6 +57,8 @@ export interface PreviewData {
   demo: string[]; // onderdelen die met voorbeeldtekst zijn gevuld omdat ze in Bókun leeg zijn
   categories: { id: number; title: string; isDefault: boolean }[];
   slots: PreviewSlot[];
+  rateId: number | null;
+  extras: PreviewExtra[];
   fromPrice: number | null;
 }
 
@@ -116,9 +120,33 @@ export async function loadPreview(id: number): Promise<PreviewData> {
     for (const c of r?.pricePerCategoryUnit || []) out[c.id] = Number(c.amount?.amount ?? 0);
     return out;
   };
+  // Extra prijzen per tijdslot (per categorie of per stuk), zoals in de echte checkout (/api/availability).
+  const extraPricesFor = (s: any) => {
+    const r = (s?.pricesByRate || []).find((p: any) => p.activityRateId === rateId) || s?.pricesByRate?.[0];
+    const out: Record<number, { perCategory: Record<number, number>; perUnit: number | null }> = {};
+    for (const e of r?.extraPricePerCategoryUnit || []) out[e.id] = { perCategory: Object.fromEntries((e.prices || []).map((p: any) => [p.id, Number(p.amount?.amount ?? 0)])), perUnit: null };
+    for (const e of r?.extraPricePerUnit || []) out[e.id] = { ...(out[e.id] || { perCategory: {} }), perUnit: Number(e.amount?.amount ?? 0) };
+    return out;
+  };
   const slots: PreviewSlot[] = (avail as any[])
     .filter((s) => !s.soldOut && !s.unavailable)
-    .map((s) => ({ date: ymd(new Date(s.date)), time: s.startTime, available: s.unlimitedAvailability ? 99 : s.availabilityCount, prices: pricesFor(s) }));
+    .map((s) => ({ date: ymd(new Date(s.date)), time: s.startTime, startTimeId: s.startTimeId, available: s.unlimitedAvailability ? 99 : s.availabilityCount, prices: pricesFor(s), extraPrices: extraPricesFor(s) }));
+  // Extra's uit Bókun: alleen die in het tarief zitten. OPTIONAL + PRICED_SEPARATELY = te kiezen, anders inbegrepen.
+  const extras: PreviewExtra[] = (rate?.extraConfigs || [])
+    .map((cfg: any) => {
+      const e = (a.bookableExtras || []).find((x: any) => x.id === cfg.activityExtraId);
+      if (!e) return null;
+      return {
+        id: e.id,
+        title: decode(String(e.title || "").trim()),
+        information: decode(cleanHtml(String(e.information || "")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()),
+        perPerson: e.pricingType === "PER_PERSON" || cfg.pricedPerPerson === true,
+        maxPerBooking: e.maxPerBooking || 0,
+        included: cfg.pricingType === "INCLUDED_IN_PRICE" || cfg.selectionType !== "OPTIONAL",
+        required: cfg.selectionType === "MANDATORY",
+      };
+    })
+    .filter(Boolean) as PreviewExtra[];
   const categories = (a.pricingCategories || []).filter((c: any) => !c.internalUseOnly).map((c: any) => ({ id: c.id, title: c.title, isDefault: !!c.defaultCategory }));
   const mainCat = (categories.find((c: any) => c.isDefault) || categories[0])?.id;
   const mainPrices = slots.map((s) => s.prices[mainCat]).filter((n) => n > 0);
@@ -156,9 +184,82 @@ export async function loadPreview(id: number): Promise<PreviewData> {
     demo,
     categories,
     slots,
+    rateId: rateId ?? null,
+    extras,
     fromPrice: mainPrices.length ? allIn(Math.min(...mainPrices)) : null,
   };
 }
 
 export const TERMS_URL = process.env.TERMS_URL || "https://www.kickasscommerce.com/terms-conditions";
 export const PRIVACY_URL = process.env.PRIVACY_URL || "https://www.kickasscommerce.com/privacy-cookies";
+
+
+/**
+ * Boekingsvragen van de aanbieder (bv. "At which accommodation are you staying?"), zoals Bókun ze in de checkout stelt.
+ * Bron: Bókun checkout options voor dit tijdslot en deze deelnemers. Standaard contactvelden (naam, e-mail, telefoon) worden overgeslagen.
+ */
+const STANDARD_FIELDS = new Set(["firstName", "lastName", "email", "phoneNumber"]);
+export async function loadQuestions(id: number, rateId: number | null, date: string, startTimeId: number | undefined, qty: Record<number, number>): Promise<PreviewQuestion[]> {
+  if (!date) return [];
+  const passengers = Object.entries(qty).flatMap(([cat, n]) => Array.from({ length: Number(n) || 0 }, () => ({ pricingCategoryId: Number(cat) })));
+  try {
+    const r: any = await getCheckoutOptions({
+      mainContactDetails: [],
+      activityBookings: [{ activityId: id, ...(rateId ? { rateId } : {}), ...(startTimeId ? { startTimeId } : {}), date, passengers }],
+    }, "USD");
+    const qs = r?.questions || {};
+    const ab = (qs.activityBookings || [])[0] || {};
+    const raw: any[] = [
+      ...(qs.mainContactDetails || []).filter((q: any) => !STANDARD_FIELDS.has(q.questionId)),
+      ...(ab.questions || []),
+    ];
+    const seen = new Set<string>();
+    return raw
+      .filter((q) => q?.questionId && !seen.has(q.questionId) && seen.add(q.questionId))
+      .map((q) => ({
+        id: String(q.questionId),
+        label: decode(String(q.label || q.title || q.questionId)),
+        help: q.help ? decode(String(q.help)) : undefined,
+        placeholder: q.placeholder || undefined,
+        required: !!q.required,
+        type: String(q.dataType || (q.selectFromOptions ? "OPTIONS" : "SHORT_TEXT")).toUpperCase(),
+        options: (q.answerOptions || []).map((o: any) => ({ label: decode(String(o.label ?? o.value)), value: String(o.value ?? o.label) })),
+        multiple: !!q.selectMultiple,
+      }));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Promocode controleren via Bókun: prijs opvragen (checkout options) met en zonder code; het verschil is de korting.
+ * Bókun: BookingRequest.promoCode "applies if there are valid products for the given promo code in the booking request".
+ */
+export async function quotePromo(args: { id: number; rateId: number | null; date: string; startTimeId?: number; qty: Record<number, number>; extras: { id: number; perPerson: boolean; n: number }[]; code: string }) {
+  const { id, rateId, date, startTimeId, qty, extras, code } = args;
+  const perPerson = extras.filter((e) => e.perPerson && e.n > 0).map((e) => ({ extraId: e.id, quantity: 1 }));
+  const perBooking = extras.filter((e) => !e.perPerson && e.n > 0).map((e) => ({ extraId: e.id, quantity: e.n }));
+  const passengers = Object.entries(qty)
+    .flatMap(([cat, n]) => Array.from({ length: Number(n) || 0 }, () => ({ pricingCategoryId: Number(cat), extras: [...perPerson] as { extraId: number; quantity: number }[] })))
+    .map((p, i) => (i === 0 ? { ...p, extras: [...p.extras, ...perBooking] } : p));
+  const req = (promoCode?: string) => ({
+    mainContactDetails: [],
+    activityBookings: [{ activityId: id, ...(rateId ? { rateId } : {}), ...(startTimeId ? { startTimeId } : {}), date, passengers }],
+    ...(promoCode ? { promoCode } : {}),
+  });
+  const amountOf = (r: any): number | null => {
+    const opts: any[] = r?.options || [];
+    const o = opts.find((x) => x.type === "RESERVE_FOR_EXTERNAL_PAYMENT") || opts[0];
+    const v = Number(o?.amount ?? o?.invoice?.totalAsMoney?.amount ?? o?.invoice?.total);
+    return Number.isFinite(v) ? v : null;
+  };
+  const before = amountOf(await getCheckoutOptions(req(), "USD"));
+  let after: number | null = null;
+  try {
+    after = amountOf(await getCheckoutOptions(req(code), "USD"));
+  } catch {
+    return { ok: false as const };
+  }
+  if (before === null || after === null || after >= before) return { ok: false as const };
+  return { ok: true as const, discount: allIn(before - after) };
+}

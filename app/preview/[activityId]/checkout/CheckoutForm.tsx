@@ -1,5 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { isValidPhoneNumber } from "libphonenumber-js";
+import type { PreviewQuestion } from "../../../../lib/preview";
 
 const METHODS: [string, string, string?][] = [
   ["ideal", "iDEAL | Wero"],
@@ -8,28 +10,268 @@ const METHODS: [string, string, string?][] = [
   ["googlepay", "Google Pay"],
 ];
 
-function CheckoutForm({ total, terms, privacy, cancelText }: { total: number; terms: string; privacy: string; cancelText: string }) {
+export type CkExtra = { id: number; title: string; information: string; perPerson: boolean; max: number; unit: number; included: boolean };
+export type CkLine = { title: string; n: number; sum: number };
+type PhoneCountry = { code: string; name: string; dial: string };
+
+const Ic = ({ d }: { d: React.ReactNode }) => (
+  <svg className="ck-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{d}</svg>
+);
+const CAL = <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>;
+const PPL = <><circle cx="9" cy="8" r="3" /><path d="M3.5 19a5.5 5.5 0 0 1 11 0" /><circle cx="17" cy="9" r="2.4" /><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5" /></>;
+const PIN = <><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></>;
+const PLUS = <><path d="M12 5v14M5 12h14" /></>;
+const TAG = <><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" /><circle cx="7.5" cy="7.5" r="1.5" /></>;
+const money = (n: number) => "$" + n.toFixed(2);
+
+// Veelgemaakte typfouten in e-maildomeinen → suggestie ("Did you mean gmail.com?").
+const DOMAINS = ["gmail.com", "hotmail.com", "outlook.com", "yahoo.com", "icloud.com", "live.com", "aol.com", "me.com", "msn.com", "hotmail.nl", "live.nl", "ziggo.nl", "kpnmail.nl", "planet.nl", "gmx.de", "web.de", "yahoo.co.uk", "hotmail.co.uk", "comcast.net", "verizon.net", "att.net"];
+function lev(a: string, b: string) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+function emailHint(email: string) {
+  const m = email.trim().toLowerCase().match(/^[^@\s]+@([^@\s]+)$/);
+  if (!m || DOMAINS.includes(m[1])) return "";
+  const best = DOMAINS.map((d) => [d, lev(m[1], d)] as const).sort((x, y) => x[1] - y[1])[0];
+  return best && best[1] > 0 && best[1] <= 2 ? email.trim().replace(/@.*/, "@" + best[0]) : "";
+}
+const emailOk = (e: string) => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(e.trim());
+
+/** Checkout op één pagina met uitklapstappen (zoals Viator): contact → activiteit (extra's + vragen) → betalen. */
+export default function CheckoutForm(props: {
+  terms: string; privacy: string; cancelText: string;
+  title: string; photo?: string; whenText?: string; meeting?: string; cancelByText?: string;
+  lines: CkLine[]; pax: number; extras: CkExtra[]; questions: PreviewQuestion[];
+  back: React.ReactNode; phoneCountries: PhoneCountry[]; topPhone: PhoneCountry[]; defaultCountry: string;
+  promoCtx: { id: number; d: string; t: string; qty: Record<number, number> };
+}) {
+  const { extras, questions, lines } = props;
+  const optional = extras.filter((e) => !e.included);
+  const included = extras.filter((e) => e.included);
+  const hasDetails = optional.length > 0 || questions.length > 0;
+  const steps = hasDetails ? ["contact", "details", "pay"] : ["contact", "pay"];
+
+  const [open, setOpen] = useState("contact");
+  const [done, setDone] = useState<Record<string, boolean>>({});
+  const [tried, setTried] = useState<Record<string, boolean>>({});
+  const [c, setC] = useState({ first: "", last: "", email: "", cc: props.defaultCountry, phone: "", news: false });
+  const [xq, setXq] = useState<Record<number, number>>({});
+  const [ans, setAns] = useState<Record<string, string>>({});
   const [m, setM] = useState("ideal");
-  const [msg, setMsg] = useState(false);
+  const [agree, setAgree] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [policy, setPolicy] = useState(false);
+  const [promoOpen, setPromoOpen] = useState(false);
+  const [code, setCode] = useState("");
+  const [promo, setPromo] = useState<{ code: string; discount: number } | null>(null);
+  const [promoState, setPromoState] = useState<"" | "busy" | "bad">("");
+
+  const xLines = optional.filter((e) => xq[e.id]).map((e) => ({ id: e.id, title: e.title, n: e.perPerson ? props.pax : xq[e.id], sum: e.unit * (e.perPerson ? props.pax : xq[e.id]) }));
+  const subtotal = lines.reduce((a, l) => a + l.sum, 0) + xLines.reduce((a, l) => a + l.sum, 0);
+  const total = Math.max(0, subtotal - (promo?.discount || 0));
+  // Korting opnieuw controleren als de extra's veranderen (bedrag kan afhangen van de inhoud).
+  useEffect(() => { if (promo) setPromo(null); /* eslint-disable-next-line */ }, [JSON.stringify(xq)]);
+
+  const dial = useMemo(() => props.phoneCountries.find((p) => p.code === c.cc)?.dial || "", [c.cc, props.phoneCountries]);
+  const phoneValid = c.phone.trim() !== "" && (() => { try { return isValidPhoneNumber(c.phone, c.cc as never); } catch { return false; } })();
+  const hint = emailHint(c.email);
+  const contactOk = c.first.trim() && c.last.trim() && emailOk(c.email) && phoneValid;
+  const missing = questions.filter((q) => q.required && !String(ans[q.id] || "").trim());
+  const detailsOk = missing.length === 0;
+
+  const next = (step: string) => {
+    setTried({ ...tried, [step]: true });
+    if (step === "contact" && !contactOk) return;
+    if (step === "details" && !detailsOk) return;
+    setDone({ ...done, [step]: true });
+    setOpen(steps[steps.indexOf(step) + 1]);
+    setTimeout(() => document.getElementById("ck-" + steps[steps.indexOf(step) + 1])?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
+  const pay = () => setMsg(agree ? "This is a preview: no payment is taken and nothing is booked." : "Please accept the terms and conditions and the cancellation policy.");
+  const applyPromo = async () => {
+    if (!code.trim()) return;
+    setPromoState("busy");
+    try {
+      const r = await fetch("/api/preview/promo", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...props.promoCtx, code: code.trim(), extras: xLines.map((l) => ({ id: l.id, n: optional.find((e) => e.id === l.id)?.perPerson ? 1 : l.n })) }),
+      }).then((x) => x.json());
+      if (r.ok) { setPromo({ code: code.trim().toUpperCase(), discount: r.discount }); setPromoState(""); setPromoOpen(false); }
+      else setPromoState("bad");
+    } catch { setPromoState("bad"); }
+  };
+
+  const head = (step: string, title: string, summary: string) => {
+    const n = steps.indexOf(step) + 1;
+    const isOpen = open === step;
+    return (
+      <div className="ck-sh">
+        <h2><span className={"ck-n" + (done[step] && !isOpen ? " ok" : "")}>{done[step] && !isOpen ? "✓" : n}</span>{title}</h2>
+        {!isOpen && done[step] && <><span className="ck-sum1">{summary}</span><button className="ck-edit" onClick={() => setOpen(step)}>Edit</button></>}
+      </div>
+    );
+  };
+  const err = (step: string, bad: boolean) => tried[step] && bad;
+
   return (
-    <>
-      <div className="ck-card">
-        <h2><span className="ck-n">1</span>Your details</h2>
-        <div className="ck-row"><div><label>First name</label><input /></div><div><label>Last name</label><input /></div></div>
-        <label>Email</label><input type="email" />
-        <div className="ck-row"><div><label>Country</label><select defaultValue="US"><option value="US">United States</option><option value="NL">Netherlands</option><option value="CA">Canada</option><option value="DE">Germany</option></select></div><div><label>Phone (optional)</label><input type="tel" /></div></div>
-      </div>
-      <div className="ck-card">
-        <h2><span className="ck-n">2</span>Choose how to pay</h2>
-        {METHODS.map(([k, t, s]) => (
-          <div key={k} className={"ck-pm" + (m === k ? " on" : "")} onClick={() => setM(k)} role="radio" aria-checked={m === k}>
-            <span className="r" /><span>{t} {s && <small>{s}</small>}</span>
+    <div className="ck-wrap">
+      <div className="ck-main">
+        {props.back}
+        <h1>Checkout</h1>
+
+        {/* 1. Contactgegevens */}
+        <div className={"ck-card ck-step" + (open === "contact" ? " open" : "")} id="ck-contact">
+          {head("contact", "Contact details", `${c.first} ${c.last} · ${c.email}`)}
+          {open === "contact" && (
+            <div className="ck-body">
+              <p className="ck-intro">We&apos;ll use this to send your confirmation and updates about your booking.</p>
+              <div className="ck-row">
+                <div><label>First name</label><input value={c.first} onChange={(e) => setC({ ...c, first: e.target.value })} autoComplete="given-name" className={err("contact", !c.first.trim()) ? "bad" : ""} /></div>
+                <div><label>Last name</label><input value={c.last} onChange={(e) => setC({ ...c, last: e.target.value })} autoComplete="family-name" className={err("contact", !c.last.trim()) ? "bad" : ""} /></div>
+              </div>
+              <label>Email</label>
+              <input type="email" value={c.email} onChange={(e) => setC({ ...c, email: e.target.value })} autoComplete="email" className={err("contact", !emailOk(c.email)) ? "bad" : ""} />
+              {hint ? <p className="ck-hint">Did you mean <button type="button" onClick={() => setC({ ...c, email: hint })}>{hint}</button>?</p> : <p className="ck-note">We&apos;ll send your booking confirmation here.</p>}
+              <label>Phone number</label>
+              <div className={"ck-phone" + (err("contact", !phoneValid) ? " bad" : "")}>
+                <select value={c.cc} onChange={(e) => setC({ ...c, cc: e.target.value })} aria-label="Country code">
+                  {props.topPhone.map((p) => <option key={"t" + p.code} value={p.code}>{p.name} (+{p.dial})</option>)}
+                  <option disabled>──────────</option>
+                  {props.phoneCountries.map((p) => <option key={p.code} value={p.code}>{p.name} (+{p.dial})</option>)}
+                </select>
+                <span className="dial">+{dial}</span>
+                <input type="tel" value={c.phone} onChange={(e) => setC({ ...c, phone: e.target.value })} autoComplete="tel-national" placeholder="Phone number" />
+              </div>
+              <p className="ck-note">{err("contact", !phoneValid) ? <span className="ck-bad">Please enter a valid phone number.</span> : "In case the provider needs to reach you (e.g. weather changes)."}</p>
+              <label className="ck-toggle"><input type="checkbox" checked={c.news} onChange={(e) => setC({ ...c, news: e.target.checked })} /><span className="sw" />Email me with news and offers</label>
+              {err("contact", !contactOk) && <div className="ck-msg err">Please complete the highlighted fields.</div>}
+              <button className="ck-next" onClick={() => next("contact")}>Next</button>
+            </div>
+          )}
+        </div>
+
+        {/* 2. Activiteit: extra's + boekingsvragen */}
+        {hasDetails && (
+          <div className={"ck-card ck-step" + (open === "details" ? " open" : "")} id="ck-details">
+            {head("details", "Activity details", [xLines.length ? `${xLines.length} extra${xLines.length > 1 ? "s" : ""} added` : "", questions.length ? "Questions answered" : ""].filter(Boolean).join(" · ") || "No extras")}
+            {open === "details" && (
+              <div className="ck-body">
+                {optional.length > 0 && (
+                  <>
+                    <h3>Add extras <small>optional</small></h3>
+                    {optional.map((e) => {
+                      const on = (xq[e.id] || 0) > 0;
+                      return (
+                        <div className={"ck-x" + (on ? " on" : "")} key={e.id}>
+                          <div className="t"><b>{e.title}</b>{e.information && <span>{e.information}</span>}<em>{money(e.unit)} {e.perPerson ? "per person" : "each"}</em></div>
+                          {e.perPerson || e.max === 1 ? (
+                            <button className={"ck-add" + (on ? " on" : "")} onClick={() => setXq({ ...xq, [e.id]: on ? 0 : 1 })}>{on ? "✓ Added" : <><Ic d={PLUS} />Add</>}</button>
+                          ) : (
+                            <div className="pv-step">
+                              <button aria-label={`Fewer ${e.title}`} disabled={!xq[e.id]} onClick={() => setXq({ ...xq, [e.id]: Math.max(0, (xq[e.id] || 0) - 1) })}>−</button>
+                              <b>{xq[e.id] || 0}</b>
+                              <button aria-label={`More ${e.title}`} disabled={!!e.max && (xq[e.id] || 0) >= e.max} onClick={() => setXq({ ...xq, [e.id]: (xq[e.id] || 0) + 1 })}>+</button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </>
+                )}
+                {questions.length > 0 && (
+                  <>
+                    <h3 className={optional.length ? "sep" : ""}>A few questions from the provider</h3>
+                    {questions.map((q) => {
+                      const v = ans[q.id] || "";
+                      const set = (x: string) => setAns({ ...ans, [q.id]: x });
+                      const bad = err("details", q.required && !v.trim());
+                      return (
+                        <div className="ck-q" key={q.id}>
+                          <label>{q.label}{q.required ? "" : <small> (optional)</small>}</label>
+                          {q.help && <p className="ck-help">{q.help}</p>}
+                          {q.options && q.options.length > 0 ? (
+                            <select value={v} onChange={(e) => set(e.target.value)} className={bad ? "bad" : ""}><option value="" disabled>Choose…</option>{q.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+                          ) : q.type.includes("LONG") ? (
+                            <textarea rows={3} value={v} onChange={(e) => set(e.target.value)} placeholder={q.placeholder} className={bad ? "bad" : ""} />
+                          ) : q.type.includes("BOOLEAN") || q.type.includes("CHECKBOX") ? (
+                            <label className="ck-check"><input type="checkbox" checked={v === "true"} onChange={(e) => set(e.target.checked ? "true" : "")} /> Yes</label>
+                          ) : (
+                            <input value={v} onChange={(e) => set(e.target.value)} type={q.type.includes("DATE") ? "date" : q.type.includes("INT") || q.type.includes("DOUBLE") ? "number" : "text"} placeholder={q.placeholder} className={bad ? "bad" : ""} />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </>
+                )}
+                {err("details", !detailsOk) && <div className="ck-msg err">Please answer the required questions.</div>}
+                <button className="ck-next" onClick={() => next("details")}>Next</button>
+              </div>
+            )}
           </div>
-        ))}
-        <button className="ck-pay" onClick={() => setMsg(true)}>Pay ${total.toFixed(2)}</button>
-        {msg && <div className="ck-msg">This is a preview: no payment is taken and nothing is booked.</div>}
+        )}
+
+        {/* 3. Betalen */}
+        <div className={"ck-card ck-step" + (open === "pay" ? " open" : "")} id="ck-pay">
+          {head("pay", "Payment", "")}
+          {open === "pay" && (
+            <div className="ck-body">
+              {METHODS.map(([k, t, s]) => (
+                <div key={k} className={"ck-pm" + (m === k ? " on" : "")} onClick={() => setM(k)} role="radio" aria-checked={m === k}>
+                  <span className="r" /><span>{t} {s && <small>{s}</small>}</span>
+                </div>
+              ))}
+              <label className={"ck-check ck-terms" + (msg && !agree ? " err" : "")}>
+                <input type="checkbox" checked={agree} onChange={(e) => { setAgree(e.target.checked); if (e.target.checked) setMsg(""); }} />
+                <span>I accept the <a href={props.terms} target="_blank" rel="noreferrer">terms and conditions</a> and <button type="button" onClick={() => setPolicy(true)}>cancellation policy</button></span>
+              </label>
+              <button className={"ck-pay" + (agree ? "" : " off")} onClick={pay}>Pay {money(total)}</button>
+              {msg && <div className={"ck-msg" + (agree ? "" : " err")}>{msg}</div>}
+            </div>
+          )}
+        </div>
       </div>
-    </>
+
+      <aside className="ck-sum">
+        <Hold />
+        <div className="ck-sb">
+          <div className="ck-prod">{props.photo && <img src={props.photo} alt="" />}<b>{props.title}</b></div>
+          {props.whenText && <div className="ck-li"><Ic d={CAL} />{props.whenText}</div>}
+          {lines.map((l) => <div className="ck-li" key={l.title}><Ic d={PPL} />{l.n} × {l.title}<span className="v">{money(l.sum)}</span></div>)}
+          {xLines.map((l) => <div className="ck-li ck-xl" key={l.title}><Ic d={PLUS} />{l.n} × {l.title}<span className="v">{money(l.sum)}</span></div>)}
+          {included.length > 0 && <div className="ck-inc">Included: {included.map((e) => e.title).join(", ")}</div>}
+          {props.meeting && <div className="ck-li"><Ic d={PIN} />{props.meeting}</div>}
+          {props.cancelByText && <div className="ck-cx"><b>✓ Free cancellation</b><br />{props.cancelByText}</div>}
+          <div className="ck-promo">
+            {promo ? (
+              <div className="ck-li ck-disc"><Ic d={TAG} />Promo {promo.code}<button onClick={() => { setPromo(null); setCode(""); }}>Remove</button><span className="v">−{money(promo.discount)}</span></div>
+            ) : promoOpen ? (
+              <div className="ck-pf">
+                <input value={code} onChange={(e) => { setCode(e.target.value); setPromoState(""); }} onKeyDown={(e) => e.key === "Enter" && applyPromo()} placeholder="Promo code" aria-label="Promo code" autoFocus />
+                <button onClick={applyPromo} disabled={promoState === "busy" || !code.trim()}>{promoState === "busy" ? "…" : "Apply"}</button>
+                {promoState === "bad" && <p>This code isn&apos;t valid for this booking.</p>}
+              </div>
+            ) : (
+              <button className="ck-plink" onClick={() => setPromoOpen(true)}><Ic d={TAG} />Enter promo code</button>
+            )}
+          </div>
+          <div className="ck-tot"><span>Total (USD)</span><b>{money(total)}</b></div>
+          <div className="ck-allin">All-in price</div>
+        </div>
+      </aside>
+
+      {policy && (
+        <div className="pv-modal" onClick={() => setPolicy(false)}>
+          <div className="pv-modal-box" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Cancellation policy">
+            <button className="x" aria-label="Close" onClick={() => setPolicy(false)}>✕</button>
+            <h4>Cancellation policy</h4>
+            <p>{props.cancelText}</p>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -42,5 +284,3 @@ export function Hold() {
   }, []);
   return <div className="ck-hold"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{verticalAlign:"-3px",marginRight:6}}><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M9 2h6" /></svg>Holding your spot for <b>{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</b></div>;
 }
-
-export default CheckoutForm;

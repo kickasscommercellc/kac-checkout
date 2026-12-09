@@ -1,55 +1,53 @@
-import { loadPreview, allIn, TERMS_URL, PRIVACY_URL } from "../../../../lib/preview";
+import { loadPreview, loadQuestions, allIn, TERMS_URL, PRIVACY_URL } from "../../../../lib/preview";
 import CloseLink from "./CloseLink";
+import { countryList, TOP_COUNTRIES } from "../../../../lib/countries";
+import { getCountries, getCountryCallingCode } from "libphonenumber-js";
+import { headers } from "next/headers";
 import Legal from "../Legal";
-import CheckoutForm, { Hold } from "./CheckoutForm";
-
+import CheckoutForm, { type CkExtra } from "./CheckoutForm";
 import SiteHeader from "../SiteHeader";
 
-const Ic = ({ d }: { d: React.ReactNode }) => (
-  <svg className="ck-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{d}</svg>
-);
-const CAL = <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>;
-const PPL = <><circle cx="9" cy="8" r="3" /><path d="M3.5 19a5.5 5.5 0 0 1 11 0" /><circle cx="17" cy="9" r="2.4" /><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5" /></>;
-const PIN = <><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></>;
-
-
-/** Checkout (samenvatting + formulier). embed = in het venster van widget.js op de site van de partner. */
+/** Checkout (gegevens, extra's, vragen, betalen + samenvatting). embed = in het venster van widget.js op de site van de partner. */
 export default async function CheckoutView({ id, q, embed = false }: { id: number; q: Record<string, string>; embed?: boolean }) {
   const p = await loadPreview(id);
   const slot = p.slots.find((s) => s.date === q.d && s.time === q.t);
-  const qty = Object.fromEntries(String(q.q || "").split(",").filter(Boolean).map((x) => x.split(":").map(Number)));
+  const qty: Record<number, number> = Object.fromEntries(String(q.q || "").split(",").filter(Boolean).map((x) => x.split(":").map(Number)));
   const lines = p.categories.filter((c) => qty[c.id]).map((c) => ({ title: c.title, n: qty[c.id], sum: qty[c.id] * allIn(slot?.prices[c.id] || 0) }));
-  const total = lines.reduce((a, l) => a + l.sum, 0);
+  const pax = Object.values(qty).reduce((a, b) => a + (Number(b) || 0), 0);
+  // Prijs per extra (all-in): per persoon = gemiddelde over de gekozen deelnemers; per stuk = vaste prijs.
+  const extras: CkExtra[] = p.extras.map((e) => {
+    const ep = slot?.extraPrices?.[e.id];
+    let unit = 0;
+    if (e.perPerson && pax) unit = Object.entries(qty).reduce((a, [cat, n]) => a + (ep?.perCategory?.[Number(cat)] ?? ep?.perUnit ?? 0) * Number(n), 0) / pax;
+    else unit = ep?.perUnit ?? Object.values(ep?.perCategory ?? {})[0] ?? 0;
+    return { id: e.id, title: e.title, information: e.information, perPerson: e.perPerson, max: e.maxPerBooking, unit: allIn(unit), included: e.included };
+  }).filter((e) => e.included || e.unit > 0);
+  const questions = await loadQuestions(id, p.rateId, q.d, slot?.startTimeId, qty);
   const when = q.d ? new Date(q.d + "T12:00:00") : null;
-  const cancelBy = when && q.t && p.freeCancelHours
-    ? new Date(new Date(`${q.d}T${q.t}:00`).getTime() - p.freeCancelHours * 3600e3)
-    : null;
+  const cancelBy = when && q.t && p.freeCancelHours ? new Date(new Date(`${q.d}T${q.t}:00`).getTime() - p.freeCancelHours * 3600e3) : null;
   const fmt = (dt: Date, o: Intl.DateTimeFormatOptions) => dt.toLocaleDateString("en-US", o);
+  // Telefoon: landen met kengetal; standaardland = land van de bezoeker (Vercel), anders VS.
+  const known = new Set(getCountries() as string[]);
+  const phoneCountries = countryList().filter((c) => known.has(c.code)).map((c) => ({ ...c, dial: String(getCountryCallingCode(c.code as never)) }));
+  const topPhone = TOP_COUNTRIES.map((code) => phoneCountries.find((p) => p.code === code)!).filter(Boolean);
+  const ipc = (await headers()).get("x-vercel-ip-country") || "";
+  const defaultCountry = known.has(ipc) ? ipc : "US";
 
   return (
     <div className={"pv ck" + (embed ? " ck-embed" : "")}>
       <div className="pv-flag">Preview of the new checkout — nothing is booked or charged.</div>
       {!embed && <SiteHeader id={id} />}
-      <div className="ck-wrap">
-        <div className="ck-main">
-          {embed ? <CloseLink>‹ Back to {p.title}</CloseLink> : <a className="ck-back" href={`/preview/${id}`}>‹ Back to {p.title}</a>}
-          <h1>Checkout</h1>
-          <CheckoutForm total={total} terms={TERMS_URL} privacy={PRIVACY_URL} cancelText={p.cancelText} />
-          <Legal terms={TERMS_URL} privacy={PRIVACY_URL} cancelText={p.cancelText} />
-        </div>
-        <aside className="ck-sum">
-          <Hold />
-          <div className="ck-sb">
-            <div className="ck-prod">{p.photos[0] && <img src={p.photos[0].thumb} alt="" />}<b>{p.title}</b></div>
-            {when && <div className="ck-li"><Ic d={CAL} />{fmt(when, { weekday: "short", month: "short", day: "numeric", year: "numeric" })} · {q.t}</div>}
-            {lines.map((l) => <div className="ck-li" key={l.title}><Ic d={PPL} />{l.n} × {l.title}<span className="v">${l.sum.toFixed(2)}</span></div>)}
-            {p.meeting?.name && <div className="ck-li"><Ic d={PIN} />{p.meeting.name}</div>}
-            {cancelBy && <div className="ck-cx"><b>✓ Free cancellation</b><br />before {cancelBy.toTimeString().slice(0, 5)} on {fmt(cancelBy, { weekday: "short", month: "short", day: "numeric" })}</div>}
-            <div className="ck-tot"><span>Total (USD)</span><b>${total.toFixed(2)}</b></div>
-            <div className="ck-allin">All-in price</div>
-          </div>
-        </aside>
-      </div>
+      <CheckoutForm
+        terms={TERMS_URL} privacy={PRIVACY_URL} cancelText={p.cancelText}
+        title={p.title} photo={p.photos[0]?.thumb} meeting={p.meeting?.name || undefined}
+        whenText={when ? `${fmt(when, { weekday: "short", month: "short", day: "numeric", year: "numeric" })} · ${q.t}` : undefined}
+        cancelByText={cancelBy ? `before ${cancelBy.toTimeString().slice(0, 5)} on ${fmt(cancelBy, { weekday: "short", month: "short", day: "numeric" })}` : undefined}
+        phoneCountries={phoneCountries} topPhone={topPhone} defaultCountry={defaultCountry}
+        promoCtx={{ id, d: q.d || "", t: q.t || "", qty }}
+        lines={lines} pax={pax} extras={extras} questions={questions}
+        back={embed ? <CloseLink key="back">‹ Back to {p.title}</CloseLink> : <a key="back" className="ck-back" href={`/preview/${id}`}>‹ Back to {p.title}</a>}
+      />
+      <div className="ck-legalwrap"><Legal terms={TERMS_URL} privacy={PRIVACY_URL} cancelText={p.cancelText} /></div>
     </div>
   );
 }
