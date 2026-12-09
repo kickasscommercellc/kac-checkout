@@ -3,7 +3,6 @@ import CloseLink from "./CloseLink";
 import { countryList, TOP_COUNTRIES } from "../../../../lib/countries";
 import { getCountries, getCountryCallingCode } from "libphonenumber-js";
 import { headers } from "next/headers";
-import Legal from "../Legal";
 import CheckoutForm, { type CkExtra } from "./CheckoutForm";
 import SiteHeader from "../SiteHeader";
 
@@ -49,7 +48,6 @@ export default async function CheckoutView({ id, q, embed = false }: { id: numbe
         lines={lines} pax={pax} extras={extras} questions={questions}
         back={embed ? <CloseLink key="back">‹ Back to {p.title}</CloseLink> : <a key="back" className="ck-back" href={`/preview/${id}`}>‹ Back to {p.title}</a>}
       />
-      <div className="ck-legalwrap"><Legal terms={TERMS_URL} privacy={PRIVACY_URL} cancelText={p.cancelText} /></div>
     </div>
   );
 }

@@ -227,7 +227,7 @@ export default function CheckoutForm(props: {
                   <span className="r" /><span>{t} {s && <small>{s}</small>}</span>
                 </div>
               ))}
-              <p className="ck-consent">By clicking Pay, you accept the <a href={props.terms} target="_blank" rel="noreferrer">terms and conditions</a> and <button type="button" onClick={() => setPolicy(true)}>cancellation policy</button>.</p>
+              <p className="ck-consent">By clicking Pay, you accept the <a href={props.terms} target="_blank" rel="noreferrer">terms and conditions</a> and <button type="button" onClick={() => setPolicy(true)}>cancellation policy</button>. See our <a href={props.privacy} target="_blank" rel="noreferrer">privacy policy</a>.</p>
               <button className="ck-pay" onClick={pay}>Pay {money(total)}</button>
               {msg && <div className="ck-msg">{msg}</div>}
             </div>
