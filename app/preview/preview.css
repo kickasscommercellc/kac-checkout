@@ -268,3 +268,11 @@
 .pv-allph .gr img{display:block;width:100%;height:100%;aspect-ratio:4/3;object-fit:cover}
 @media(max-width:860px){.pv-allph .gr{grid-template-columns:1fr;padding:12px}}
 .pv-vthumbs button{flex:1 1 0;min-height:0}.pv-vthumbs img{height:100%;object-fit:cover}.pv-vthumbs{overflow:hidden}
+
+/* Widget (iframe op partnersite): popups in het zichtbare deel van het scherm van de partner */
+.kac-embed body{background:transparent}
+.kac-embed .pv-modal,.kac-embed .pv-allph{top:var(--vpt,0px);bottom:auto;height:var(--vph,100vh)}
+.kac-embed .pv-box{transition:transform .12s ease-out}
+.pv-embed .pv-flag{display:none}
+.pv-embed{min-height:0}.kac-embed,.kac-embed body{overflow:hidden}
+.pv-embed-cal{padding:2px 12px 26px;background:transparent}

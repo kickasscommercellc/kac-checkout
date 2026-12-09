@@ -10,7 +10,15 @@ const PAYS = ["ideal", "visa", "mastercard", "maestro", "discover", "diners", "a
 const Ico = ({ d }: { d: string }) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
 const Chev = () => <svg className="chev" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M5 8h14l-7 8z" /></svg>;
 
-export default function BookBox(props: { id: number; title: string; photo: string; categories: Cat[]; slots: Slot[]; fromPrice: number | null; freeCancelHours: number | null; fee: number; meeting: string; terms: string; privacy: string; cancelText: string }) {
+/** Widget: checkout openen als venster over de site van de partner (widget.js). Zonder widget-lader gewoon doorlinken. */
+function openCheckout(path: string) {
+  const fid = new URLSearchParams(location.search).get("fid") || "";
+  const url = location.origin + path + (fid ? "&fid=" + encodeURIComponent(fid) : "");
+  if (window.parent !== window && fid) window.parent.postMessage({ type: "kac:checkout", id: fid, url }, "*");
+  else location.href = url;
+}
+
+export default function BookBox(props: { id: number; title: string; photo: string; categories: Cat[]; slots: Slot[]; fromPrice: number | null; freeCancelHours: number | null; fee: number; meeting: string; terms: string; privacy: string; cancelText: string; embed?: boolean }) {
   const { categories, slots, fee } = props;
   const allIn = (p: number) => Math.round(p * (1 + fee / 100) * 100) / 100;
   const main = categories.find((c) => c.isDefault) || categories[0];
@@ -146,7 +154,7 @@ export default function BookBox(props: { id: number; title: string; photo: strin
         )}
       </div>
 
-      {href ? <a className="pv-book" href={href}>{label}</a> : <button className="pv-book off" disabled>{label}</button>}
+      {href ? <a className="pv-book" href={props.embed ? href.replace("/preview/", "/embed/") : href} onClick={props.embed ? (e) => { e.preventDefault(); openCheckout(href.replace("/preview/", "/embed/")); } : undefined}>{label}</a> : <button className="pv-book off" disabled>{label}</button>}
       <div className="pv-pays">{PAYS.map((p) => <span key={p}><img src={`/preview/logos/${p}.${p === "discover" || p === "diners" ? "svg" : "png"}`} alt={p} style={{ height: 18, maxWidth: "90%", objectFit: "contain" }} /></span>)}</div>
     </aside>
   );

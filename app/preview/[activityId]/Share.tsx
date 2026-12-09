@@ -6,10 +6,11 @@ const I = ({ children }: { children: React.ReactNode }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{children}</svg>
 );
 
-export default function Share({ title }: { title: string }) {
+export default function Share({ title, url: shareUrl }: { title: string; url?: string }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const url = typeof window !== "undefined" ? location.href.split("#")[0] : "";
+  // In de widget: de pagina van de partner delen (doorgegeven door widget.js), niet onze eigen link.
+  const url = shareUrl || (typeof window !== "undefined" ? location.href.split("#")[0] : "");
   const msg = `I found this and thought you'd love it: ${title}`;
   const enc = encodeURIComponent;
   const items = [
