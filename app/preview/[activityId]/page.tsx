@@ -49,7 +49,8 @@ export default async function Preview({ params, searchParams }: { params: Promis
     );
   }
   const lastBack = p.comeBack || p.important.find((s) => /last boat|return boat/i.test(s));
-  const Ex = ({ k }: { k: string }) => (p.demo.includes(k) ? <em className="pv-ex">Example text · fill in Bókun</em> : null);
+  // Label "Example text · fill in Bókun" uitgezet op verzoek; voorbeeldtekst blijft staan zolang PREVIEW_DEMO_FILL aan staat.
+  const Ex = (_: { k: string }) => null;
   const tset = [...new Set(p.slots.map((s) => s.time))].sort();
   const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
   const hourly = tset.length > 2 && tset.every((t, i) => i === 0 || mins(t) - mins(tset[i - 1]) === 60);
