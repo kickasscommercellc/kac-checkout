@@ -257,3 +257,14 @@
 .pv-facts{display:flex;flex-wrap:wrap;gap:10px 26px;padding:14px 0;margin:4px 0 18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .pv-facts>div{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--text)}.pv-facts svg{color:var(--ink);flex:none}
 .pv-cxl-list{margin:12px 0 0;padding-left:20px;color:var(--text);font-size:15.5px;line-height:1.6}
+.pv-seemore{position:relative}.pv-vthumbs .pv-seemore{opacity:1}
+.pv-seemore span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(40,40,40,.72);color:#fff;font-weight:700;font-size:13px;padding:7px 12px;border-radius:999px;white-space:nowrap}
+.pv-count{border:0;cursor:pointer;font-family:inherit}
+.pv-allph{position:fixed;inset:0;z-index:60;background:#fff;overflow-y:auto;font-family:inherit}
+.pv-allph .hd{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:#fff;border-bottom:1px solid var(--line);font-size:17px}
+.pv-allph .hd button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:16px;cursor:pointer}
+.pv-allph .gr{max-width:1000px;margin:0 auto;padding:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pv-allph .gr button{padding:0;border:0;background:none;cursor:pointer;border-radius:14px;overflow:hidden}
+.pv-allph .gr img{display:block;width:100%;height:100%;aspect-ratio:4/3;object-fit:cover}
+@media(max-width:860px){.pv-allph .gr{grid-template-columns:1fr;padding:12px}}
+.pv-vthumbs button{flex:1 1 0;min-height:0}.pv-vthumbs img{height:100%;object-fit:cover}.pv-vthumbs{overflow:hidden}
