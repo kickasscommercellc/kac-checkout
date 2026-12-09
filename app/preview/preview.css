@@ -218,3 +218,4 @@
 .pv-sharebox a:last-child{border-bottom:0}
 .pv-sharebox a:hover,.pv-sharebox>button:hover{color:var(--brand)}
 .pv-sharebox span{color:inherit;white-space:normal}.pv-sharebox{font-weight:400}
+.pv-sharebox svg{flex:none;width:24px;height:24px}
