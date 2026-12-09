@@ -45,6 +45,7 @@ export interface PreviewData {
   meeting: { name?: string; address?: string; lat?: number; lng?: number } | null;
   freeCancelHours: number | null;
   cancelText: string;
+  cancelLines: string[];
   included: string[];
   bring: string[];
   important: string[];
@@ -86,7 +87,22 @@ export async function loadPreview(id: number): Promise<PreviewData> {
   const cp = rate?.cancellationPolicy || a.cancellationPolicy;
   const freeCancelHours = cp?.policyType === "NON_REFUNDABLE" ? null : Number(cp?.simpleCutoffHours ?? cp?.cutoffHours ?? (rules.length ? rules[0].cutoffHours : 0)) || null;
 
-  const cancelText = String(cp?.title || "").trim() || (freeCancelHours ? `Free cancellation up to ${freeCancelHours} hours before the start. After that, no refund is possible.` : "This booking can't be refunded.");
+  // Annuleringsregels in dezelfde bewoording als de Bókun-widget ("Refund if cancelled at least 1 day before the event").
+  const span = (h: number) => (h % 24 === 0 ? `${h / 24} day${h === 24 ? "" : "s"}` : `${h} hour${h === 1 ? "" : "s"}`);
+  const pct = (r: any) => Number(r?.percentage ?? r?.charge ?? 100);
+  const cancelLines: string[] = [];
+  if (cp?.policyType === "NON_REFUNDABLE") cancelLines.push("Non-refundable");
+  else if (rules.length) {
+    rules.forEach((r: any, i: number) => {
+      const h = Number(r.cutoffHours ?? 0);
+      const refund = i === 0 ? 100 : 100 - pct(rules[i - 1]);
+      if (h > 0 && refund > 0) cancelLines.push(`${refund === 100 ? "Refund" : `${refund}% refund`} if cancelled at least ${span(h)} before the event`);
+    });
+    const last = rules[rules.length - 1];
+    if (Number(last.cutoffHours ?? 0) <= 0 && pct(last) < 100) cancelLines.push(`${100 - pct(last)}% refund if cancelled on the day of the event`);
+  } else if (freeCancelHours) cancelLines.push(`Refund if cancelled at least ${span(freeCancelHours)} before the event`);
+  if (!cancelLines.length) cancelLines.push(freeCancelHours ? `Refund if cancelled at least ${span(freeCancelHours)} before the event` : "Non-refundable");
+  const cancelText = cancelLines.join(". ") + ".";
   const sp = a.startPoints?.[0];
   const adr = sp?.address;
   const geo = adr?.geoPoint || sp?.geoPoint || a.googlePlace?.geoLocationCenter;
@@ -130,6 +146,7 @@ export async function loadPreview(id: number): Promise<PreviewData> {
     meeting,
     freeCancelHours,
     cancelText,
+    cancelLines,
     included,
     bring: listItems(a.requirements),
     important,

@@ -9,7 +9,29 @@ import Clamp from "./Clamp";
 import SiteHeader from "./SiteHeader";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Preview", robots: { index: false, follow: false } };
+const baseMeta = { title: "Preview", robots: { index: false, follow: false } };
+
+/** Titel, beschrijving en foto voor het voorbeeldkaartje bij delen (Facebook, WhatsApp, X). */
+export async function generateMetadata({ params }: { params: Promise<{ activityId: string }> }) {
+  const id = Number((await params).activityId);
+  if (!previewAllowed(id)) return baseMeta;
+  try {
+    const p = await loadPreview(id);
+    const text = p.description.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    const desc = text.length > 160 ? text.slice(0, 157).replace(/\s+\S*$/, "") + "…" : text;
+    const big = p.photos[0]?.large;
+    const img = big ? (big.includes("imgcdn.bokun.tools") ? big.split("?")[0] + "?fm=jpg&w=1200&h=630&q=80" : big) : undefined;
+    return {
+      title: p.title,
+      description: desc,
+      robots: { index: false, follow: false },
+      openGraph: { title: p.title, description: desc, type: "website", ...(img ? { images: [{ url: img, width: 1200, height: 630, alt: p.title }] } : {}) },
+      twitter: { card: img ? "summary_large_image" : "summary", title: p.title, description: desc, ...(img ? { images: [img] } : {}) },
+    };
+  } catch {
+    return baseMeta;
+  }
+}
 
 const I = {
   boat: <path d="M3 16l2 3h14l2-3zM6 16V11h10l2 5M9 11V8h4v3M2 21c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1" />,
@@ -111,7 +133,7 @@ export default async function Preview({ params, searchParams }: { params: Promis
       </details>
       <details className="pv-sec pv-cxl">
         <summary><h2>Cancellation policy</h2><Chev /></summary>
-        <p>{p.cancelText}</p>
+        <ul className="pv-cxl-list">{p.cancelLines.map((x) => <li key={x}>{x}</li>)}</ul>
       </details>
     </div>
   );
