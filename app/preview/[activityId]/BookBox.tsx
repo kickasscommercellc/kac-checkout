@@ -7,12 +7,15 @@ type Cat = { id: number; title: string; isDefault: boolean };
 const money = (n: number) => "$" + n.toFixed(2);
 const PAYS = ["ideal", "visa", "mastercard", "maestro", "discover", "diners", "applepay", "googlepay"];
 
+const Ico = ({ d }: { d: string }) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
+const Chev = () => <svg className="chev" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M5 8h14l-7 8z" /></svg>;
+
 export default function BookBox(props: { id: number; title: string; photo: string; categories: Cat[]; slots: Slot[]; fromPrice: number | null; freeCancelHours: number | null; fee: number; meeting: string; terms: string; privacy: string; cancelText: string }) {
   const { categories, slots, fee } = props;
   const allIn = (p: number) => Math.round(p * (1 + fee / 100) * 100) / 100;
   const main = categories.find((c) => c.isDefault) || categories[0];
   const [qty, setQty] = useState<Record<number, number>>(main ? { [main.id]: 2 } : {});
-  const dates = useMemo(() => [...new Set(slots.map((s) => s.date))].slice(0, 30), [slots]);
+  const dates = useMemo(() => [...new Set(slots.map((s) => s.date))].sort(), [slots]);
   const [date, setDate] = useState<string>(dates[0] || "");
   const times = slots.filter((s) => s.date === date);
   const [time, setTime] = useState<string>("");
@@ -21,6 +24,20 @@ export default function BookBox(props: { id: number; title: string; photo: strin
   const total = slot ? categories.reduce((sum, c) => sum + (qty[c.id] || 0) * allIn(slot.prices[c.id] || 0), 0) : 0;
   const base = slot ? categories.reduce((sum, c) => sum + (qty[c.id] || 0) * (slot.prices[c.id] || 0), 0) : 0;
   const [pop, setPop] = useState(false);
+  const [open, setOpen] = useState<null | "pax" | "date" | "time">(null);
+  const avail = useMemo(() => new Set(dates), [dates]);
+  const months = useMemo(() => [...new Set(dates.map((x) => x.slice(0, 7)))], [dates]);
+  const [mi, setMi] = useState(0);
+  const ym = months[mi] || (date || "").slice(0, 7);
+  const monthName = ym ? new Date(ym + "-01T12:00:00").toLocaleDateString("en-US", { month: "long", year: "numeric" }) : "";
+  const cells = useMemo(() => {
+    if (!ym) return [] as (string | null)[];
+    const [y, m] = ym.split("-").map(Number);
+    const first = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+    const n = new Date(y, m, 0).getDate();
+    return [...Array(first).fill(null), ...Array.from({ length: n }, (_, i) => `${ym}-${String(i + 1).padStart(2, "0")}`)];
+  }, [ym]);
+  const paxText = categories.filter((c) => qty[c.id]).map((c) => `${c.title.replace(/\s*\(.*\)/, "")} × ${qty[c.id]}`).join(", ");
   const ref = slots.find((s) => s.date === date) || slots[0];
   const catPrice = (c: Cat) => (slot || ref)?.prices[c.id];
 
@@ -38,7 +55,7 @@ export default function BookBox(props: { id: number; title: string; photo: strin
         <span className="pv-badge">✓ All-in price</span>
         {props.freeCancelHours && <span className="pv-badge g">✓ Free cancellation {props.freeCancelHours}h</span>}
       </div>
-      <div className="pv-note">Price includes all fees · <button onClick={() => setPop(!pop)}>What&apos;s included?</button>
+      <div className="pv-note">All taxes and fees <button onClick={() => setPop(!pop)}>included</button>
         {pop && (
           <div className="pv-modal" onClick={() => setPop(false)}>
           <div className="pv-pop" role="dialog" aria-label="Service and Transaction fee" onClick={(e) => e.stopPropagation()}>
@@ -61,38 +78,73 @@ export default function BookBox(props: { id: number; title: string; photo: strin
         )}
       </div>
 
-      <div className="pv-lab">Participants</div>
-      {categories.map((c) => (
-        <div className="pv-pax" key={c.id}>
-          <div>{c.title}{catPrice(c) ? <small>{money(allIn(catPrice(c)!))} per person</small> : null}</div>
-          <div className="pv-step">
-            <button aria-label={`Fewer ${c.title}`} disabled={!qty[c.id]} onClick={() => setQty({ ...qty, [c.id]: Math.max(0, (qty[c.id] || 0) - 1) })}>−</button>
-            <b>{qty[c.id] || 0}</b>
-            <button aria-label={`More ${c.title}`} onClick={() => setQty({ ...qty, [c.id]: (qty[c.id] || 0) + 1 })}>+</button>
-          </div>
-        </div>
-      ))}
-
-      <div className="pv-lab">Date</div>
-      <div className="pv-dates">
-        {dates.map((s) => (
-          <button key={s} className={"pv-date" + (s === date ? " on" : "")} onClick={() => { setDate(s); setTime(""); }}>
-            {d(s).toLocaleDateString("en-US", { weekday: "short" }).toUpperCase()}<b>{d(s).getDate()}</b>{d(s).toLocaleDateString("en-US", { month: "short" }).toUpperCase()}
+      <div className="pv-fields">
+        {/* Deelnemers */}
+        <div className="pv-field">
+          <button className={"pv-sel" + (open === "pax" ? " on" : "")} onClick={() => setOpen(open === "pax" ? null : "pax")} aria-expanded={open === "pax"}>
+            <Ico d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0" />
+            <span>{paxText || "Add participants"}</span><Chev />
           </button>
-        ))}
-        {!dates.length && <span style={{ color: "#6b7280", fontSize: 14 }}>No availability in the next 30 days.</span>}
-      </div>
-
-      {date && <>
-        <div className="pv-lab">{d(date).toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" })} · choose a time</div>
-        <div className="pv-times">
-          {times.map((s) => (
-            <button key={s.time} className={"pv-time" + (s.time === time ? " on" : "")} onClick={() => setTime(s.time)}>
-              {s.time === time ? "✓ " : ""}{s.time}{s.available < 6 && <small>Only {s.available} left</small>}
-            </button>
-          ))}
+          {open === "pax" && (
+            <div className="pv-drop">
+              {categories.map((c) => (
+                <div className="pv-pax" key={c.id}>
+                  <div>{c.title}{catPrice(c) ? <small>{money(allIn(catPrice(c)!))} per person</small> : null}</div>
+                  <div className="pv-step">
+                    <button aria-label={`Fewer ${c.title}`} disabled={!qty[c.id]} onClick={() => setQty({ ...qty, [c.id]: Math.max(0, (qty[c.id] || 0) - 1) })}>−</button>
+                    <b>{qty[c.id] || 0}</b>
+                    <button aria-label={`More ${c.title}`} onClick={() => setQty({ ...qty, [c.id]: (qty[c.id] || 0) + 1 })}>+</button>
+                  </div>
+                </div>
+              ))}
+              <button className="pv-apply" onClick={() => setOpen(null)}>Apply</button>
+            </div>
+          )}
         </div>
-      </>}
+
+        {/* Datum: maandkalender */}
+        <div className="pv-field">
+          <button className={"pv-sel" + (open === "date" ? " on" : "")} onClick={() => setOpen(open === "date" ? null : "date")} aria-expanded={open === "date"}>
+            <Ico d="M7 3v3m10-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" />
+            <span>{date ? d(date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "Select a date"}</span><Chev />
+          </button>
+          {open === "date" && (
+            <div className="pv-drop pv-cal">
+              <div className="pv-cal-h">
+                <button aria-label="Previous month" disabled={mi <= 0} onClick={() => setMi(mi - 1)}>‹</button>
+                <b>{monthName}</b>
+                <button aria-label="Next month" disabled={mi >= months.length - 1} onClick={() => setMi(mi + 1)}>›</button>
+              </div>
+              <div className="pv-cal-g">
+                {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((w) => <span key={w} className="w">{w}</span>)}
+                {cells.map((c, i) => c ? (
+                  <button key={i} disabled={!avail.has(c)} className={(c === date ? "on" : "") + (avail.has(c) ? " ok" : "")} onClick={() => { setDate(c); setTime(""); setOpen("time"); }}>{d(c).getDate()}</button>
+                ) : <span key={i} />)}
+              </div>
+              <div className="pv-cal-f"><i className="ok" /> Available</div>
+            </div>
+          )}
+        </div>
+
+        {/* Tijd */}
+        {date && (
+          <div className="pv-field">
+            <button className={"pv-sel" + (open === "time" ? " on" : "") + (!time ? " ph" : "")} onClick={() => setOpen(open === "time" ? null : "time")} aria-expanded={open === "time"}>
+              <Ico d="M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+              <span>{time || "Select a time"}{slot && slot.available < 6 ? <small> · Only {slot.available} left</small> : null}</span><Chev />
+            </button>
+            {open === "time" && (
+              <div className="pv-drop pv-tlist">
+                {times.map((s) => (
+                  <button key={s.time} className={s.time === time ? "on" : ""} onClick={() => { setTime(s.time); setOpen(null); }}>
+                    <b>{s.time}</b>{s.available < 6 ? <small>Only {s.available} left</small> : <small className="g">Available</small>}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       {href ? <a className="pv-book" href={href}>{label}</a> : <button className="pv-book off" disabled>{label}</button>}
       <div className="pv-pays">{PAYS.map((p) => <span key={p}><img src={`/preview/logos/${p}.${p === "discover" || p === "diners" ? "svg" : "png"}`} alt={p} style={{ height: 18, maxWidth: "90%", objectFit: "contain" }} /></span>)}</div>

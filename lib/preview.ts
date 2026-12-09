@@ -59,7 +59,7 @@ export interface PreviewData {
 export async function loadPreview(id: number): Promise<PreviewData> {
   const ymd = (d: Date) => d.toISOString().slice(0, 10);
   const start = ymd(new Date(Date.now() + 864e5));
-  const end = ymd(new Date(Date.now() + 31 * 864e5));
+  const end = ymd(new Date(Date.now() + 180 * 864e5));
   const [activity, avail] = await Promise.all([getActivity(id), getAvailability(id, start, end, "USD")]);
   const a = activity as any;
   const rateId = a.defaultRateId || a.rates?.[0]?.id;
