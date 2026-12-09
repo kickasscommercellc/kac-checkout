@@ -8,7 +8,8 @@ import { env } from "./env";
  */
 export interface Order {
   confirmationCode: string; // Bókun
-  amount: number; // in hele valuta-eenheden, bijv. 125.00
+  amount: number; // wat de klant betaalt, in hele valuta-eenheden, bijv. 125.00
+  bokunAmount?: number; // bedrag in Bókun (zonder onze fee); leeg = gelijk aan amount
   currency: string;
   provider: "tmt" | "axcess";
   vendor: string; // aanbieder, voor reconciliatie

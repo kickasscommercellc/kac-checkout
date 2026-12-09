@@ -45,13 +45,20 @@ export async function POST(req: Request) {
     const code = String(b.promo || "").trim().slice(0, 40);
     const promoCode = code && /^[\w-]+$/.test(code) ? code : undefined;
 
-    const r = await reservePreview({ id, rateId: p.rateId, date, startTimeId: slot.startTimeId, qty, extras, promoCode, contact: { first, last, email, phone }, answers });
+    // iDEAL en wallets in EUR, kaart in USD (zoals ingesteld bij AxcessMS).
+    const currency = b.currency === "EUR" ? "EUR" : "USD";
+    const r = await reservePreview({ id, rateId: p.rateId, date, startTimeId: slot.startTimeId, qty, extras, promoCode, contact: { first, last, email, phone }, answers, currency });
+    // Klant betaalt all-in (Bókun-bedrag + fee); in Bókun wordt het Bókun-bedrag bevestigd (keuze A).
+    // De checkout telt all-in per persoon op; scheelt dat een paar cent met all-in over het totaal, dan geldt het getoonde bedrag.
+    const allin = allIn(r.total);
+    const shown = Number(b.shown);
+    const charge = currency === "USD" && Number.isFinite(shown) && Math.abs(shown - allin) <= 0.05 ? Math.round(shown * 100) / 100 : allin;
     const order = encodeOrder({
-      confirmationCode: r.confirmationCode, amount: r.total, currency: r.currency, provider: "tmt",
+      confirmationCode: r.confirmationCode, amount: charge, bokunAmount: r.total, currency: r.currency, provider: "axcess",
       vendor: process.env.VENDOR_ID || "", expiresAt: Date.now() + 28 * 60 * 1000,
-      d: { activityId: String(id), title: p.title, date, startTime: slot.time, email, firstname: first, surname: last, country: cc, phone },
+      d: { activityId: String(id), title: p.title, date, startTime: slot.time, pax: Object.values(qty).reduce((a, n) => a + n, 0), email, firstname: first, surname: last, country: cc, phone },
     });
-    return NextResponse.json({ ok: true, order, ref: r.confirmationCode, total: allIn(r.total) });
+    return NextResponse.json({ ok: true, order, ref: r.confirmationCode, total: charge, currency: r.currency });
   } catch (err) {
     console.error("preview reserve", err);
     const msg = err instanceof Error ? err.message : String(err);

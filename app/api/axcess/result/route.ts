@@ -14,9 +14,12 @@ export async function GET(req: Request) {
   let reason = "";
   let docs = "";
   const token = url.searchParams.get("order") ?? "";
+  // Partnerpagina waar de klant vandaan kwam (alleen http(s)), voor de knop terug op de bevestigingspagina.
+  const backRaw = url.searchParams.get("back") ?? "";
+  const back = /^https?:\/\//.test(backRaw) ? backRaw.slice(0, 500) : "";
   const done = (status: string, code?: string) =>
     NextResponse.redirect(
-      `${baseUrl(req)}/checkout/done?status=${status}${code ? `&code=${encodeURIComponent(code)}` : ""}${token ? `&t=${encodeURIComponent(token)}` : ""}${docs ? `&docs=${encodeURIComponent(docs)}` : ""}${reason && !["success", "review"].includes(status) ? `&reason=${encodeURIComponent(reason)}` : ""}`,
+      `${baseUrl(req)}/checkout/done?status=${status}${code ? `&code=${encodeURIComponent(code)}` : ""}${token ? `&t=${encodeURIComponent(token)}` : ""}${docs ? `&docs=${encodeURIComponent(docs)}` : ""}${reason && !["success", "review"].includes(status) ? `&reason=${encodeURIComponent(reason)}` : ""}${back ? `&back=${encodeURIComponent(back)}` : ""}`,
     );
 
   let order;
@@ -50,7 +53,7 @@ export async function GET(req: Request) {
 
   try {
     const confirmed = await confirmReserved(order.confirmationCode, {
-      amount: order.amount,
+      amount: order.bokunAmount ?? order.amount,
       currency: order.currency,
       transactionId: `AXC-${payment.id}`,
       cardBrand: payment.paymentBrand,

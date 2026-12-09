@@ -382,3 +382,16 @@
 .ck-legal-body ul{margin:0 0 10px;padding-left:20px}
 .ck-legal-body a{color:inherit;text-decoration:underline}
 .ck-to-na{color:#b42318;font-weight:600;margin-top:10px!important}.ck-timeout a.ck-next{display:inline-block;text-decoration:none;text-align:center}
+/* Stap 5: AxcessMS-betaalformulier in de checkout */
+.ck-aci{margin-top:8px}
+.ck-testmode{background:#fff4d6;color:#7a5200;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600;margin-bottom:10px;text-align:center}
+.ck-aci .wpwl-container{box-shadow:none!important;border:0!important;background:transparent!important;padding:0!important;margin:0!important;max-width:none!important}
+.ck-aci .wpwl-form{max-width:none!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.ck-aci .wpwl-group-brand{display:none!important}
+.ck-aci .wpwl-label{font-size:14px;font-weight:600;color:var(--ink)}
+.ck-aci .wpwl-control{border:1px solid #d6dbe3;border-radius:10px;height:46px;font:inherit;font-size:15px}
+.ck-aci .wpwl-button-pay{width:100%!important;height:auto!important;margin:8px 0 0!important;padding:15px 20px!important;border:0!important;border-radius:999px!important;background:var(--brand)!important;color:#fff!important;font:600 17px inherit!important;font-family:inherit!important;float:none!important}
+.ck-aci [class*="wpwl-form-onlineTransfer-IDEAL"] .wpwl-group-button{width:100%!important;margin:0!important}
+.ck-aci [class*="wpwl-form-onlineTransfer-IDEAL"] .wpwl-button-brand{width:100%!important;height:auto!important;margin:4px 0 0!important;padding:15px 20px!important;border:0!important;border-radius:999px!important;background:var(--brand)!important;display:flex!important;align-items:center;justify-content:center;color:#fff!important;font-weight:600!important;font-size:17px!important}
+.ck-aci [class*="wpwl-form-onlineTransfer-IDEAL"] .wpwl-button-brand .wpwl-brand{display:none!important}
+.ck-aci [class*="wpwl-form-onlineTransfer-IDEAL"] .wpwl-button-brand::after{content:"Continue to iDEAL | Wero"}

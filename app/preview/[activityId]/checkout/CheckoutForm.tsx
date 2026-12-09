@@ -70,9 +70,11 @@ export default function CheckoutForm(props: {
   const [run, setRun] = useState(0);
   const [busy, setBusy] = useState(false);
   // Stap 4: echte reservering in Bókun (alleen als live aan staat voor dit product).
-  const [res, setRes] = useState<{ order: string; ref: string; total: number } | null>(null);
+  const [res, setRes] = useState<{ order: string; ref: string; total: number; currency: string } | null>(null);
   const [resState, setResState] = useState<"" | "busy" | "unavailable" | "failed">("");
   const resRef = useRef<typeof res>(null);
+  // Klant gaat naar de betaalpagina (iDEAL, 3DS): plek dan NIET vrijgeven bij het verlaten van de pagina.
+  const payingRef = useRef(false);
   useEffect(() => { resRef.current = res; }, [res]);
   const release = (r: { order: string } | null, timeout = false) => {
     if (!r) return;
@@ -80,11 +82,11 @@ export default function CheckoutForm(props: {
   };
   // Pagina dicht of weg: plek direct vrijgeven.
   useEffect(() => {
-    const bye = () => { const r = resRef.current; if (r) navigator.sendBeacon?.("/api/preview/release", new Blob([JSON.stringify({ order: r.order })], { type: "application/json" })); };
+    const bye = () => { const r = resRef.current; if (r && !payingRef.current) navigator.sendBeacon?.("/api/preview/release", new Blob([JSON.stringify({ order: r.order })], { type: "application/json" })); };
     window.addEventListener("pagehide", bye);
     return () => window.removeEventListener("pagehide", bye);
   }, []);
-  const reserve = async (promoCode?: string | null): Promise<boolean> => {
+  const reserve = async (promoCode?: string | null, currency?: "USD" | "EUR"): Promise<boolean> => {
     setResState("busy");
     try {
       const r = await fetch("/api/preview/reserve", {
@@ -92,11 +94,12 @@ export default function CheckoutForm(props: {
         body: JSON.stringify({
           ...props.promoCtx, prev: resRef.current?.order || "",
           contact: { first: c.first, last: c.last, email: c.email, cc: c.cc, phone: c.phone },
+          currency: currency || (resRef.current?.currency === "EUR" ? "EUR" : "USD"), shown: total,
           answers: ans, promo: promoCode === undefined ? promo?.code || "" : promoCode || "",
           extras: xLines.map((l) => ({ id: l.id, n: optional.find((e) => e.id === l.id)?.perPerson ? 1 : l.n })),
         }),
       }).then((x) => x.json());
-      if (r.ok) { setRes({ order: r.order, ref: r.ref, total: r.total }); setResState(""); setExpired(false); setRun((x) => x + 1); return true; }
+      if (r.ok) { setRes({ order: r.order, ref: r.ref, total: r.total, currency: r.currency || "USD" }); setPayW(null); setResState(""); setExpired(false); setRun((x) => x + 1); return true; }
       setRes(null); setResState(r.error === "unavailable" ? "unavailable" : "failed"); return false;
     } catch { setRes(null); setResState("failed"); return false; }
   };
@@ -115,7 +118,9 @@ export default function CheckoutForm(props: {
   const subtotal = lines.reduce((a, l) => a + l.sum, 0) + xLines.reduce((a, l) => a + l.sum, 0);
   const total = Math.max(0, subtotal - (promo?.discount || 0));
   // Na reserveren geldt het bedrag van Bókun. Afrondingsverschil van een paar cent (all-in per persoon vs. over het totaal): bedrag van de regels aanhouden.
-  const shown = res ? (Math.abs(res.total - total) <= 0.05 ? total : res.total) : total;
+  const shown = res ? res.total : total;
+  const cur = res?.currency === "EUR" ? "EUR" : "USD";
+  const fmt = (n: number) => (cur === "EUR" ? "€" : "$") + n.toFixed(2);
   // Korting opnieuw controleren als de extra's veranderen (bedrag kan afhangen van de inhoud).
   useEffect(() => { if (promo) setPromo(null); /* eslint-disable-next-line */ }, [JSON.stringify(xq)]);
 
@@ -135,11 +140,57 @@ export default function CheckoutForm(props: {
     if (props.live && steps[steps.indexOf(step) + 1] === "pay") reserve();
     setTimeout(() => document.getElementById("ck-" + steps[steps.indexOf(step) + 1])?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   };
-  const pay = () => {
+  // Stap 5: betaling bij AxcessMS klaarzetten. iDEAL en wallets in EUR, kaart in USD: zo nodig eerst in die valuta opnieuw reserveren.
+  const [payW, setPayW] = useState<null | { scriptUrl: string; brands: string; shopperResultUrl: string; entityId?: string; mode: string; method: string }>(null);
+  const [payBusy, setPayBusy] = useState(false);
+  const pay = async () => {
     if (expired) return;
-    if (props.live) { setMsg(res ? `Your spot is held in Bókun (ref ${res.ref}). Payment will be connected in the next step.` : "We couldn't hold your spot yet."); return; }
-    setMsg("This is a preview: no payment is taken and nothing is booked.");
+    if (!props.live) { setMsg("This is a preview: no payment is taken and nothing is booked."); return; }
+    if (!res) return;
+    setMsg(""); setPayBusy(true);
+    try {
+      const want = m === "card" ? "USD" : "EUR";
+      let order = res.order;
+      if (res.currency !== want) {
+        if (!(await reserve(undefined, want))) { setPayBusy(false); return; }
+        order = resRef.current?.order || order;
+      }
+      const back = (() => { try { return new URLSearchParams(location.search).get("pu") || (window.top !== window ? document.referrer : location.href); } catch { return ""; } })();
+      const r = await fetch("/api/preview/pay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order, method: m, back }) }).then((x) => x.json());
+      if (!r.ok) { setMsg(r.error === "expired" ? "Your hold has ended. Please reserve again." : "We couldn't start the payment. Please try again."); setPayBusy(false); return; }
+      payingRef.current = true;
+      setPayW({ ...r, method: m });
+    } catch { setMsg("We couldn't start the payment. Please try again."); }
+    setPayBusy(false);
   };
+  // Andere betaalmethode gekozen: betaalformulier opnieuw opbouwen.
+  useEffect(() => { setPayW(null); payingRef.current = false; }, [m]);
+  useEffect(() => {
+    if (!payW) return;
+    const w = window as any;
+    w.wpwlOptions = payW.method === "card"
+      ? {
+          style: "plain", locale: "en", brandDetection: true, brandDetectionType: "binlist",
+          billingAddress: { country: (c.cc || "").toUpperCase() },
+          mandatoryBillingFields: { country: true, state: false, city: false, postcode: false, street1: true, street2: false },
+          onReady: () => {
+            ["billing.state", "billing.city", "billing.postcode", "billing.street2"].forEach((n) => document.querySelectorAll(`[name="${n}"]`).forEach((el) => {
+              (el as HTMLElement).style.display = "none";
+              const id = (el as HTMLElement).id; if (id) document.querySelectorAll(`label[for="${id}"]`).forEach((l) => ((l as HTMLElement).style.display = "none"));
+            }));
+            const btn = document.querySelector(".wpwl-button-pay"); if (btn) btn.textContent = `Pay ${fmt(shown)}`;
+          },
+        }
+      : payW.method === "googlepay"
+      ? { style: "plain", locale: "en", googlePay: { gatewayMerchantId: payW.entityId, merchantName: "Kick Ass Commerce", allowedAuthMethods: ["PAN_ONLY", "CRYPTOGRAM_3DS"], allowedCardNetworks: ["VISA", "MASTERCARD", "DISCOVER"] } }
+      : { style: "plain", locale: "en" };
+    try { w.wpwl?.unload?.(); } catch { /* */ }
+    const s = document.createElement("script");
+    s.src = payW.scriptUrl; s.async = true;
+    document.body.appendChild(s);
+    return () => { s.remove(); try { w.wpwl?.unload?.(); } catch { /* */ } };
+    // eslint-disable-next-line
+  }, [payW]);
   const applyPromo = async () => {
     if (!code.trim()) return;
     setPromoState("busy");
@@ -279,7 +330,14 @@ export default function CheckoutForm(props: {
                 </div>
               ))}
               <p className="ck-consent">By clicking Pay, you accept the <button type="button" onClick={() => setLegal("terms")}>terms and conditions</button> and <button type="button" onClick={() => setPolicy(true)}>cancellation policy</button>.</p>
-              <button className="ck-pay" onClick={pay} disabled={props.live && (!res || resState === "busy")}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="4.5" y="10" width="15" height="11" rx="2.5" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /><circle cx="12" cy="15.5" r="1.3" /></svg>Pay {money(shown)}</button>
+              {payW ? (
+                <div className="ck-aci">
+                  {payW.mode === "test" && <div className="ck-testmode">TEST MODE — use a test card, no real money</div>}
+                  <form action={payW.shopperResultUrl} className="paymentWidgets" data-brands={payW.brands} target={typeof window !== "undefined" && window.top !== window && payW.method !== "card" ? "_top" : undefined}></form>
+                </div>
+              ) : (
+              <button className="ck-pay" onClick={pay} disabled={payBusy || (props.live && (!res || resState === "busy"))}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="4.5" y="10" width="15" height="11" rx="2.5" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /><circle cx="12" cy="15.5" r="1.3" /></svg>{payBusy ? "Starting payment…" : `Pay ${fmt(shown)}`}</button>
+              )}
               <p className="ck-secure">Payments are secure and encrypted</p>
               {msg && <div className="ck-msg">{msg}</div>}
             </div>
@@ -310,7 +368,7 @@ export default function CheckoutForm(props: {
               <button className="ck-plink" onClick={() => setPromoOpen(true)}><Ic d={TAG} />Enter promo code</button>
             )}
           </div>
-          <div className="ck-tot"><span>Total (USD)</span><b>{money(shown)}</b></div>
+          <div className="ck-tot"><span>Total ({cur})</span><b>{fmt(shown)}</b></div>
           <div className="ck-allin">All-in price</div>
         </div>
       </aside>

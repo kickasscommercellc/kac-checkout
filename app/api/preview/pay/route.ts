@@ -1,0 +1,44 @@
+import { NextResponse } from "next/server";
+import { decodeOrder } from "../../../../lib/order";
+import { createCheckout, widgetScriptUrl } from "../../../../lib/axcess";
+import { enabledMethods, type PayMethod } from "../../../../lib/methods";
+import { baseUrl } from "../../../../lib/baseurl";
+import { env } from "../../../../lib/env";
+
+/**
+ * Stap 5: betaling klaarzetten bij AxcessMS (Repayd via ACI) voor een plek die al in Bókun vastgehouden wordt.
+ * Bedrag en valuta komen uit het ondertekende order-token (dus uit Bókun), nooit uit de browser.
+ * Na betalen: /api/axcess/result controleert de betaling en bevestigt pas dan in Bókun.
+ */
+export async function POST(req: Request) {
+  const b = await req.json().catch(() => ({}));
+  const method = String(b.method || "") as PayMethod;
+  if (!enabledMethods().includes(method)) return NextResponse.json({ ok: false, error: "method" }, { status: 400 });
+  let order;
+  try { order = decodeOrder(String(b.order || "")); } catch { return NextResponse.json({ ok: false, error: "expired" }, { status: 400 }); }
+  if (order.provider !== "axcess") return NextResponse.json({ ok: false, error: "provider" }, { status: 400 });
+  const wantCur = method === "card" ? "USD" : "EUR";
+  if (order.currency !== wantCur) return NextResponse.json({ ok: false, error: "currency" }, { status: 409 });
+
+  const d = order.d || ({} as NonNullable<typeof order.d>);
+  const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || null;
+  try {
+    const { checkoutId } = await createCheckout({
+      amount: order.amount, currency: order.currency, merchantTransactionId: order.confirmationCode, method,
+      customer: { firstname: d.firstname || "", surname: d.surname || "", email: d.email || "", phone: d.phone, country: (d.country || "NL").toUpperCase(), ip },
+    });
+    const back = typeof b.back === "string" && /^https?:\/\//.test(b.back) ? b.back.slice(0, 500) : "";
+    return NextResponse.json({
+      ok: true,
+      mode: /test/i.test(env("AXCESS_BASE_URL")) ? "test" : "live",
+      amount: order.amount, currency: order.currency,
+      scriptUrl: widgetScriptUrl(checkoutId),
+      entityId: method === "googlepay" ? env("AXCESS_ENTITY_ID") : undefined,
+      brands: ({ card: "VISA MASTER DISCOVER DINERS", ideal: "IDEAL_VA", applepay: "APPLEPAY", googlepay: "GOOGLEPAY" } as Record<string, string>)[method],
+      shopperResultUrl: `${baseUrl(req)}/api/axcess/result?order=${encodeURIComponent(String(b.order))}${back ? `&back=${encodeURIComponent(back)}` : ""}`,
+    });
+  } catch (err) {
+    console.error("preview pay", err);
+    return NextResponse.json({ ok: false, error: "failed" }, { status: 502 });
+  }
+}

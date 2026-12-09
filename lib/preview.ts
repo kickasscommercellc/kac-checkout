@@ -291,8 +291,10 @@ export async function reservePreview(args: {
   extras: { id: number; perPerson: boolean; n: number }[]; promoCode?: string;
   contact: { first: string; last: string; email: string; phone: string };
   answers: { scope: "main" | "activity"; id: string; value: string }[];
+  currency?: "USD" | "EUR";
 }) {
   const { id, rateId, date, startTimeId, qty, extras, promoCode, contact, answers } = args;
+  const currency = args.currency || "USD";
   const val = (a: { value: string }) => a.value.split("\n").map((v) => v.trim()).filter(Boolean);
   const booking: BookingRequest = {
     mainContactDetails: [
@@ -309,12 +311,17 @@ export async function reservePreview(args: {
     }],
     ...(promoCode ? { promoCode } : {}),
   };
-  const { confirmationCode, raw } = await reserveForExternalPayment(booking, 0, "USD");
+  const { confirmationCode, raw } = await reserveForExternalPayment(booking, 0, currency);
   const b = raw?.booking ?? raw;
   const total = Number(b?.totalPrice);
   if (!Number.isFinite(total) || total < 0) {
     await abortReserved(confirmationCode).catch(() => {});
     throw new Error("Geen totaalbedrag in Bókun-response");
   }
-  return { confirmationCode, total, currency: String(b?.currency || "USD") };
+  const cur = String(b?.currency || currency);
+  if (cur !== currency) {
+    await abortReserved(confirmationCode).catch(() => {});
+    throw new Error(`Bókun gaf ${cur} i.p.v. ${currency}: zet ${currency} aan op het booking channel`);
+  }
+  return { confirmationCode, total, currency: cur };
 }

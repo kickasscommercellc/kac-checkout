@@ -38,7 +38,7 @@ export async function POST(req: Request) {
 
   try {
     const confirmed = await confirmReserved(order.confirmationCode, {
-      amount: order.amount,
+      amount: order.bokunAmount ?? order.amount,
       currency: order.currency,
       transactionId: `TMT-${transactionId}`,
       cardBrand: ([] as unknown[]).concat(check.tx?.card_types ?? check.tx?.card_type ?? []).map(String)[0],

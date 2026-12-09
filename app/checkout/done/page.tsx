@@ -36,7 +36,7 @@ const DEMO = {
 const WHATSAPP = process.env.SUPPORT_WHATSAPP?.replace(/[^\d]/g, "") || "";
 const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || "info@kickasscommerce.com";
 
-export default async function Done({ searchParams }: { searchParams: Promise<{ status?: string; code?: string; reason?: string; t?: string; demo?: string; docs?: string; added?: string; addfail?: string }> }) {
+export default async function Done({ searchParams }: { searchParams: Promise<{ status?: string; code?: string; reason?: string; t?: string; demo?: string; docs?: string; added?: string; addfail?: string; back?: string }> }) {
   const sp = await searchParams;
   const demo = sp.demo === "1";
   const { status = "error", reason, t } = sp;
@@ -66,7 +66,10 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
   }
   // "Try again": terug naar dezelfde activiteit en datum (gastgegevens staan nog in de browser).
   const od = o?.d;
-  const retryUrl = od?.activityId ? `/book/${encodeURIComponent(od.activityId)}?date=${encodeURIComponent(od.date)}` : "https://www.kickasscommerce.com";
+  // Partnerpagina waar de klant vandaan kwam (widget): daar ook "Try again" en "Back to ...".
+  const partner = sp.back && /^https?:\/\//.test(sp.back) ? sp.back : "";
+  const partnerHost = (() => { try { return partner ? new URL(partner).hostname.replace(/^www\./, "") : ""; } catch { return ""; } })();
+  const retryUrl = partner || (od?.activityId ? `/preview/${encodeURIComponent(od.activityId)}?date=${encodeURIComponent(od.date)}` : "https://www.kickasscommerce.com");
 
   // Terugkeer-URL na een upsell-betaling (zelfde pagina, zonder oude added/addfail).
   const back = "/checkout/done?" + new URLSearchParams(Object.entries(sp).filter(([k, v]) => typeof v === "string" && k !== "added" && k !== "addfail") as [string, string][]).toString();
@@ -170,9 +173,13 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
           </section>
         )}
 
+        {paid && partner && (
+          <a className="kac-done-btn primary kac-back-partner" href={partner} target="_top">Back to {partnerHost}</a>
+        )}
+
         <div className={paid ? "kac-c1-help" : "kac-done-help"}>
           {!paid && (
-            <a className="kac-done-btn primary" href={retryUrl}>Try again</a>
+            <a className="kac-done-btn primary" href={retryUrl} target={partner ? "_top" : undefined}>Try again</a>
           )}
           {paid && <span>Questions?</span>}
           {wa && <a className={paid ? "" : "kac-done-btn wa"} href={wa} target="_blank" rel="noopener">WhatsApp us</a>}
