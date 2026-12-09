@@ -55,7 +55,7 @@ export default function BookBox(props: { id: number; title: string; photo: strin
         <span className="pv-badge">✓ All-in price</span>
         {props.freeCancelHours && <span className="pv-badge g">✓ Free cancellation {props.freeCancelHours}h</span>}
       </div>
-      <div className="pv-note">All taxes and fees <button onClick={() => setPop(!pop)}>included</button>
+      <div className="pv-note"><button className="pv-info" onClick={() => setPop(!pop)} aria-label="All taxes and fees included, more info">All taxes and fees included <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="12" cy="12" r="9.5" /><path d="M12 11v6M12 7.5v.2" /></svg></button>
         {pop && (
           <div className="pv-modal" onClick={() => setPop(false)}>
           <div className="pv-pop" role="dialog" aria-label="Service and Transaction fee" onClick={(e) => e.stopPropagation()}>
