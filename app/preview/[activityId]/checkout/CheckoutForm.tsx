@@ -131,7 +131,7 @@ export default function CheckoutForm(props: {
           {head("contact", "Contact details", `${c.first} ${c.last} · ${c.email}`)}
           {open === "contact" && (
             <div className="ck-body">
-              <p className="ck-intro">We&apos;ll use this to send your confirmation and updates about your booking.</p>
+              <p className="ck-intro">We&apos;ll use this to send your confirmation and updates about your booking. See our <a href={props.privacy} target="_blank" rel="noreferrer">privacy policy</a>.</p>
               <div className="ck-row">
                 <div><label>First name</label><input value={c.first} onChange={(e) => setC({ ...c, first: e.target.value })} autoComplete="given-name" className={err("contact", !c.first.trim()) ? "bad" : ""} /></div>
                 <div><label>Last name</label><input value={c.last} onChange={(e) => setC({ ...c, last: e.target.value })} autoComplete="family-name" className={err("contact", !c.last.trim()) ? "bad" : ""} /></div>
@@ -227,8 +227,9 @@ export default function CheckoutForm(props: {
                   <span className="r" /><span>{t} {s && <small>{s}</small>}</span>
                 </div>
               ))}
-              <p className="ck-consent">By clicking Pay, you accept the <a href={props.terms} target="_blank" rel="noreferrer">terms and conditions</a> and <button type="button" onClick={() => setPolicy(true)}>cancellation policy</button>. See our <a href={props.privacy} target="_blank" rel="noreferrer">privacy policy</a>.</p>
-              <button className="ck-pay" onClick={pay}>Pay {money(total)}</button>
+              <p className="ck-consent">By clicking Pay, you accept the <a href={props.terms} target="_blank" rel="noreferrer">terms and conditions</a> and <button type="button" onClick={() => setPolicy(true)}>cancellation policy</button>.</p>
+              <button className="ck-pay" onClick={pay}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="4.5" y="10" width="15" height="11" rx="2.5" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /><circle cx="12" cy="15.5" r="1.3" /></svg>Pay {money(total)}</button>
+              <p className="ck-secure">Payments are secure and encrypted</p>
               {msg && <div className="ck-msg">{msg}</div>}
             </div>
           )}

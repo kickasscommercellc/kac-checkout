@@ -366,3 +366,5 @@
 .ck-phone.bad{border-color:#ef4444;box-shadow:0 0 0 1px #ef4444}.ck-phone.bad input{box-shadow:none!important}
 @media(max-width:860px){.ck-phone{max-width:none;grid-template-columns:118px minmax(0,1fr)}}
 .ck-phone input:focus,.ck-phone select:focus{outline:none}
+.ck-pay{display:flex;align-items:center;justify-content:center;gap:10px}.ck-secure{text-align:center;font-size:13.5px;color:var(--muted);margin:12px 0 0}
+.ck-intro a{color:var(--text);text-decoration:underline;text-underline-offset:2px}
