@@ -44,6 +44,8 @@ export default async function CheckoutView({ id, q, embed = false }: { id: numbe
         cancelByText={cancelBy ? `before ${cancelBy.toTimeString().slice(0, 5)} on ${fmt(cancelBy, { weekday: "short", month: "short", day: "numeric" })}` : undefined}
         phoneCountries={phoneCountries} topPhone={topPhone} defaultCountry={defaultCountry}
         promoCtx={{ id, d: q.d || "", t: q.t || "", qty }}
+        holdSeconds={Math.min(900, Math.max(5, Number(q.hold) || 900))}
+        backHref={embed ? "" : `/preview/${id}`}
         lines={lines} pax={pax} extras={extras} questions={questions}
         back={embed ? <CloseLink key="back">‹ Back to {p.title}</CloseLink> : <a key="back" className="ck-back" href={`/preview/${id}`}>‹ Back to {p.title}</a>}
       />

@@ -347,3 +347,10 @@
 .ck-pf p{grid-column:1/-1;margin:2px 0 0;font-size:13px;color:#b91c1c}
 .ck-disc{color:var(--green)}.ck-disc .v{color:var(--green)}.ck-disc button{border:0;background:none;color:var(--muted);font-size:12.5px;text-decoration:underline;cursor:pointer;margin-left:6px}
 @media(max-width:860px){.ck-phone{grid-template-columns:120px minmax(0,1fr)}.ck-next{width:100%}}
+.ck-main>.ck-back{display:inline-block;margin-bottom:14px}
+.ck-consent{margin:14px 0 2px;font-size:13px;color:var(--muted);line-height:1.5}.ck-consent a,.ck-consent button{color:var(--text);text-decoration:underline;background:none;border:0;padding:0;font:inherit;cursor:pointer}
+.ck-hold.low{background:#fff4e5;color:#9a3412}.ck-hold.end{background:#fdecec;color:#b91c1c}
+.ck-timeout .pv-modal-box{max-width:560px;text-align:left;padding:32px 34px 30px}
+.ck-timeout h4{font-size:24px;margin:0 0 14px}.ck-timeout p{color:var(--ink);font-size:16px;line-height:1.6;margin:0}
+.ck-timeout .ck-next{margin-top:24px}.ck-timeout .ck-next:disabled{opacity:.7}
+.ck-next,.ck-pay,.ck-add,.ck-pf button{font-family:inherit}

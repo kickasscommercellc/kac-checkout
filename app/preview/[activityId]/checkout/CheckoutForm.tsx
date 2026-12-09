@@ -47,6 +47,7 @@ export default function CheckoutForm(props: {
   lines: CkLine[]; pax: number; extras: CkExtra[]; questions: PreviewQuestion[];
   back: React.ReactNode; phoneCountries: PhoneCountry[]; topPhone: PhoneCountry[]; defaultCountry: string;
   promoCtx: { id: number; d: string; t: string; qty: Record<number, number> };
+  holdSeconds?: number; backHref: string;
 }) {
   const { extras, questions, lines } = props;
   const optional = extras.filter((e) => !e.included);
@@ -61,9 +62,13 @@ export default function CheckoutForm(props: {
   const [xq, setXq] = useState<Record<number, number>>({});
   const [ans, setAns] = useState<Record<string, string>>({});
   const [m, setM] = useState("ideal");
-  const [agree, setAgree] = useState(false);
   const [msg, setMsg] = useState("");
   const [policy, setPolicy] = useState(false);
+  const [expired, setExpired] = useState(false);
+  const [run, setRun] = useState(0);
+  const [busy, setBusy] = useState(false);
+  // Preview: opnieuw vasthouden = teller opnieuw starten. Live: opnieuw reserveren in Bókun; lukt dat niet, terug naar de kalender.
+  const reserveAgain = async () => { setBusy(true); await new Promise((r) => setTimeout(r, 600)); setBusy(false); setExpired(false); setRun((x) => x + 1); };
   const [promoOpen, setPromoOpen] = useState(false);
   const [code, setCode] = useState("");
   const [promo, setPromo] = useState<{ code: string; discount: number } | null>(null);
@@ -90,7 +95,7 @@ export default function CheckoutForm(props: {
     setOpen(steps[steps.indexOf(step) + 1]);
     setTimeout(() => document.getElementById("ck-" + steps[steps.indexOf(step) + 1])?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   };
-  const pay = () => setMsg(agree ? "This is a preview: no payment is taken and nothing is booked." : "Please accept the terms and conditions and the cancellation policy.");
+  const pay = () => { if (expired) return; setMsg("This is a preview: no payment is taken and nothing is booked."); };
   const applyPromo = async () => {
     if (!code.trim()) return;
     setPromoState("busy");
@@ -120,7 +125,6 @@ export default function CheckoutForm(props: {
     <div className="ck-wrap">
       <div className="ck-main">
         {props.back}
-        <h1>Checkout</h1>
 
         {/* 1. Contactgegevens */}
         <div className={"ck-card ck-step" + (open === "contact" ? " open" : "")} id="ck-contact">
@@ -223,19 +227,16 @@ export default function CheckoutForm(props: {
                   <span className="r" /><span>{t} {s && <small>{s}</small>}</span>
                 </div>
               ))}
-              <label className={"ck-check ck-terms" + (msg && !agree ? " err" : "")}>
-                <input type="checkbox" checked={agree} onChange={(e) => { setAgree(e.target.checked); if (e.target.checked) setMsg(""); }} />
-                <span>I accept the <a href={props.terms} target="_blank" rel="noreferrer">terms and conditions</a> and <button type="button" onClick={() => setPolicy(true)}>cancellation policy</button></span>
-              </label>
-              <button className={"ck-pay" + (agree ? "" : " off")} onClick={pay}>Pay {money(total)}</button>
-              {msg && <div className={"ck-msg" + (agree ? "" : " err")}>{msg}</div>}
+              <p className="ck-consent">By clicking Pay, you accept the <a href={props.terms} target="_blank" rel="noreferrer">terms and conditions</a> and <button type="button" onClick={() => setPolicy(true)}>cancellation policy</button>.</p>
+              <button className="ck-pay" onClick={pay}>Pay {money(total)}</button>
+              {msg && <div className="ck-msg">{msg}</div>}
             </div>
           )}
         </div>
       </div>
 
       <aside className="ck-sum">
-        <Hold />
+        <Hold seconds={props.holdSeconds} run={run} onEnd={() => setExpired(true)} />
         <div className="ck-sb">
           <div className="ck-prod">{props.photo && <img src={props.photo} alt="" />}<b>{props.title}</b></div>
           {props.whenText && <div className="ck-li"><Ic d={CAL} />{props.whenText}</div>}
@@ -262,6 +263,16 @@ export default function CheckoutForm(props: {
         </div>
       </aside>
 
+      {expired && (
+        <div className="pv-modal ck-timeout" role="alertdialog" aria-labelledby="ck-to-h">
+          <div className="pv-modal-box">
+            <h4 id="ck-to-h">Your reservation timed out</h4>
+            <p>Your {Math.max(1, Math.round((props.holdSeconds || 900) / 60))}-minute reservation hold has ended. We&apos;ll need to check availability before you can complete your booking.</p>
+            <button className="ck-next" onClick={reserveAgain} disabled={busy}>{busy ? "Checking…" : "Reserve Again"}</button>
+          </div>
+        </div>
+      )}
+
       {policy && (
         <div className="pv-modal" onClick={() => setPolicy(false)}>
           <div className="pv-modal-box" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Cancellation policy">
@@ -275,12 +286,14 @@ export default function CheckoutForm(props: {
   );
 }
 
-/** Teller "Holding your spot" (in de preview start hij op 15:00). */
-export function Hold() {
-  const [left, setLeft] = useState(900);
+/** Teller "Holding your spot" (in de preview start hij op 15:00; ?hold=SEC om te testen). Roept onEnd aan bij 0:00. */
+export function Hold({ seconds = 900, run = 0, onEnd }: { seconds?: number; run?: number; onEnd?: () => void }) {
+  const [left, setLeft] = useState(seconds);
   useEffect(() => {
+    setLeft(seconds);
     const t = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
     return () => clearInterval(t);
-  }, []);
-  return <div className="ck-hold"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{verticalAlign:"-3px",marginRight:6}}><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M9 2h6" /></svg>Holding your spot for <b>{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</b></div>;
+  }, [seconds, run]);
+  useEffect(() => { if (left === 0) onEnd?.(); /* eslint-disable-next-line */ }, [left]);
+  return <div className={"ck-hold" + (left === 0 ? " end" : left <= 60 ? " low" : "")}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{verticalAlign:"-3px",marginRight:6}}><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M9 2h6" /></svg>{left === 0 ? "Your hold has ended" : <>Holding your spot for <b>{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</b></>}</div>;
 }

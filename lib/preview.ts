@@ -210,7 +210,8 @@ export async function loadQuestions(id: number, rateId: number | null, date: str
     const qs = r?.questions || {};
     const ab = (qs.activityBookings || [])[0] || {};
     const raw: any[] = [
-      ...(qs.mainContactDetails || []).filter((q: any) => !STANDARD_FIELDS.has(q.questionId)),
+      // Nieuwsbrief-vraag van Bókun overslaan: die staat al als schakelaar bij de contactgegevens.
+      ...(qs.mainContactDetails || []).filter((q: any) => !STANDARD_FIELDS.has(q.questionId) && !/newsletter|news and offers|marketing/i.test(`${q.questionId} ${q.label}`)),
       ...(ab.questions || []),
     ];
     const seen = new Set<string>();
