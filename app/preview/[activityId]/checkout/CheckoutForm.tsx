@@ -69,7 +69,7 @@ export default function CheckoutForm(props: {
   // Mislukte betaling: terug in de checkout met de plek nog vast.
   const [payFail, setPayFail] = useState(false);
   // "declined" = betaling geweigerd na terugkeer; "wallet" = Google/Apple Pay kon niet starten (nog vóór AxcessMS).
-  const [failKind, setFailKind] = useState<"declined" | "wallet">("declined");
+  const [failKind, setFailKind] = useState<"declined" | "wallet" | "start">("declined");
   // Apple Pay alleen tonen waar het kan (Safari op Apple-apparaat).
   const [hasApplePay, setHasApplePay] = useState(true);
   useEffect(() => { try { const A = (window as any).ApplePaySession; setHasApplePay(!!(A && A.canMakePayments())); } catch { setHasApplePay(false); } }, []);
@@ -195,13 +195,13 @@ export default function CheckoutForm(props: {
       const back = (() => { try { return new URLSearchParams(location.search).get("pu") || (window.top !== window ? document.referrer : location.href); } catch { return ""; } })();
       const ret = location.pathname + location.search.replace(/[?&]payfail=1/, "").replace(/^&/, "?");
       const r = await fetch("/api/preview/pay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order, method: m, back, ret }) }).then((x) => x.json());
-      if (!r.ok) { setMsg(r.error === "expired" ? "Your hold has ended. Please reserve again." : "We couldn't start the payment. Please try again."); setPayBusy(false); return; }
+      if (!r.ok) { if (r.error === "expired") setMsg("Your hold has ended. Please reserve again."); else { setPayW(null); setFailKind("start"); setPayFail(true); } setPayBusy(false); return; }
       // payingRef pas zetten als de klant echt op betalen klikt (zie listener hieronder), zodat weggaan zonder betalen de plek vrijgeeft.
       // Ingevulde gegevens bewaren voor als de betaling mislukt en de klant hier terugkomt.
       try { sessionStorage.setItem("kac-ck", JSON.stringify({ path: location.pathname, c, ans, xq, promo, m, res: resRef.current, holdUntil: holdUntilRef.current })); } catch { /* */ }
       setPayFail(false);
       setPayW({ ...r, method: m });
-    } catch { setMsg("We couldn't start the payment. Please try again."); }
+    } catch { setPayW(null); setFailKind("start"); setPayFail(true); }
     setPayBusy(false);
   };
   // Andere betaalmethode gekozen: betaalformulier opnieuw opbouwen en direct onder de gekozen optie tonen.
@@ -303,12 +303,12 @@ export default function CheckoutForm(props: {
             <div className="ck-body">
               <p className="ck-intro">We&apos;ll use this to send your confirmation and updates about your booking.</p>
               <div className="ck-row">
-                <div><label>First name</label><input value={c.first} onChange={(e) => setC({ ...c, first: e.target.value })} autoComplete="given-name" className={err("contact", !c.first.trim()) ? "bad" : ""} /></div>
-                <div><label>Last name</label><input value={c.last} onChange={(e) => setC({ ...c, last: e.target.value })} autoComplete="family-name" className={err("contact", !c.last.trim()) ? "bad" : ""} /></div>
+                <div><label>First name</label><input value={c.first} onChange={(e) => setC({ ...c, first: e.target.value })} autoComplete="given-name" className={err("contact", !c.first.trim()) ? "bad" : ""} />{err("contact", !c.first.trim()) && <p className="ck-ferr">Please enter your first name</p>}</div>
+                <div><label>Last name</label><input value={c.last} onChange={(e) => setC({ ...c, last: e.target.value })} autoComplete="family-name" className={err("contact", !c.last.trim()) ? "bad" : ""} />{err("contact", !c.last.trim()) && <p className="ck-ferr">Please enter your last name</p>}</div>
               </div>
               <label>Email</label>
               <input type="email" value={c.email} onChange={(e) => setC({ ...c, email: e.target.value })} autoComplete="email" className={err("contact", !emailOk(c.email)) ? "bad" : ""} />
-              {hint ? <p className="ck-hint">Did you mean <button type="button" onClick={() => setC({ ...c, email: hint })}>{hint}</button>?</p> : <p className="ck-note">We&apos;ll send your booking confirmation and payment receipt here.</p>}
+              {err("contact", !emailOk(c.email)) ? <p className="ck-ferr">Please enter a valid email address</p> : hint ? <p className="ck-hint">Did you mean <button type="button" onClick={() => setC({ ...c, email: hint })}>{hint}</button>?</p> : <p className="ck-note">We&apos;ll send your booking confirmation and payment receipt here.</p>}
               <label>Phone number</label>
               <div className={"ck-phone" + (err("contact", !phoneValid) ? " bad" : "")}>
                 <select value={c.cc} onChange={(e) => setC({ ...c, cc: e.target.value })} aria-label="Country code">
@@ -319,10 +319,9 @@ export default function CheckoutForm(props: {
                 <span className="dial">{c.cc} (+{dial})</span>
                 <input type="tel" value={c.phone} onChange={(e) => setC({ ...c, phone: e.target.value })} autoComplete="tel-national" placeholder="Phone number" />
               </div>
-              <p className="ck-note">{err("contact", !phoneValid) ? <span className="ck-bad">Please enter a valid phone number.</span> : "In case the provider needs to reach you (e.g. weather changes)."}</p>
+              {err("contact", !phoneValid) ? <p className="ck-ferr">Please enter a valid phone number</p> : <p className="ck-note">In case the provider needs to reach you (e.g. weather changes).</p>}
               <label className="ck-toggle"><input type="checkbox" checked={c.news} onChange={(e) => setC({ ...c, news: e.target.checked })} /><span className="sw" /><span>Get emails with special offers, inspiration, tips, and other updates. You can unsubscribe at any time. <button type="button" className="ck-lnk" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setLegal("privacy"); }}>Privacy policy</button></span></label>
-              {err("contact", !contactOk) && <div className="ck-msg err">Please complete the highlighted fields.</div>}
-              <button className="ck-next" onClick={() => next("contact")}>Next</button>
+                            <button className="ck-next" onClick={() => next("contact")}>Next</button>
             </div>
           )}
         </div>
@@ -392,13 +391,14 @@ export default function CheckoutForm(props: {
           {head("pay", "Payment", "")}
           {open === "pay" && (
             <div className="ck-body">
-              {props.live && resState === "busy" && !res && <div className="ck-msg">Holding your spot…</div>}
-              {props.live && resState === "unavailable" && <div className="ck-msg err">Sorry, this time is no longer available. {props.backHref ? <a href={props.backHref}>Choose another time</a> : "Please choose another time."}</div>}
-              {props.live && resState === "failed" && <div className="ck-msg err">We couldn&apos;t hold your spot. <button type="button" className="ck-lnk" onClick={() => reserve()}>Try again</button></div>}
+              {props.live && resState === "busy" && !res && <div className="ck-box blu"><span className="ck-spin" /><div><b>Holding your spot…</b>This only takes a few seconds.</div></div>}
+              {props.live && resState === "unavailable" && <><div className="ck-box red"><span className="ck-boxic">✕</span><div><b>This time is no longer available</b>Someone just booked the last spot. Nothing was charged.</div></div>{props.backHref && <a className="ck-pay ck-pay-plain" href={props.backHref}>Choose another time</a>}</>}
+              {props.live && resState === "failed" && <><div className="ck-box red"><span className="ck-boxic">✕</span><div><b>We couldn&apos;t hold your spot</b>Nothing was charged. Please try again.</div></div><button type="button" className="ck-pay ck-pay-plain" onClick={() => reserve()}>Try again</button></>}
               {payFail && !payW && (
                 <>
                   <div className="ck-fail"><span className="ck-fail-x">✕</span><div>{failKind === "wallet"
                     ? <><b>{m === "applepay" ? "Apple Pay" : "Google Pay"} isn&apos;t available right now</b>No money was charged. Please choose another method.</>
+                    : failKind === "start" ? <><b>We couldn&apos;t start the payment</b>Nothing was charged. Please try again or choose another method.</>
                     : <><b>Your payment was declined</b>No money was charged. Please try again or use another method.</>}</div></div>
                 </>
               )}
@@ -467,9 +467,9 @@ export default function CheckoutForm(props: {
               <div className="ck-li ck-disc"><Ic d={TAG} />Promo {promo.code}<button onClick={() => { setPromo(null); setCode(""); if (props.live && res) reserve(null); }}>Remove</button><span className="v">−{money(promo.discount)}</span></div>
             ) : promoOpen ? (
               <div className="ck-pf">
-                <input value={code} onChange={(e) => { setCode(e.target.value); setPromoState(""); }} onKeyDown={(e) => e.key === "Enter" && applyPromo()} placeholder="Promo code" aria-label="Promo code" autoFocus />
+                <input className={promoState === "bad" ? "bad" : ""} value={code} onChange={(e) => { setCode(e.target.value); setPromoState(""); }} onKeyDown={(e) => e.key === "Enter" && applyPromo()} placeholder="Promo code" aria-label="Promo code" autoFocus />
                 <button onClick={applyPromo} disabled={promoState === "busy" || !code.trim()}>{promoState === "busy" ? "…" : "Apply"}</button>
-                {promoState === "bad" && <p>This code isn&apos;t valid for this booking.</p>}
+                {promoState === "bad" && <p className="ck-ferr">✕ This code isn&apos;t valid for this booking.</p>}
               </div>
             ) : (
               <button className="ck-plink" onClick={() => setPromoOpen(true)}><Ic d={TAG} />Enter promo code</button>

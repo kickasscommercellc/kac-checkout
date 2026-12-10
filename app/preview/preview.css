@@ -462,3 +462,16 @@
 }
 .ck-aci-under{margin:10px 0 2px!important;text-align:center}
 .ck-aci-in:not(.ck-aci-card){margin:6px 0 14px!important;padding-top:10px!important}
+/* Meldingen (ontwerpen 1–6) */
+.ck-box{display:flex;gap:12px;align-items:flex-start;border-radius:14px;padding:14px 16px;margin:0 0 14px;font-size:14px;line-height:1.45}
+.ck-box b{display:block;font-size:15px;margin-bottom:2px}
+.ck-box.red{background:#fdeceb;color:#b42318}.ck-box.amb{background:#fff4e5;color:#9a3d0a}.ck-box.blu{background:#eef1fb;color:#2a3d8f}
+.ck-boxic{width:26px;height:26px;border-radius:50%;color:#fff;display:grid;place-items:center;flex:none;font-size:14px;font-weight:700}
+.ck-box.red .ck-boxic{background:#b42318}.ck-box.amb .ck-boxic{background:#c2410c}
+.ck-spin{width:22px;height:22px;border:3px solid #c8d0ef;border-top-color:var(--brand);border-radius:50%;flex:none;animation:ckspin .8s linear infinite}
+@keyframes ckspin{to{transform:rotate(360deg)}}
+a.ck-pay{text-decoration:none}.ck-pay-plain{margin-top:0}
+.ck-ferr{color:#b42318;font-size:13px;margin:5px 0 10px}
+.ck-pf .ck-ferr{flex-basis:100%;margin:4px 0 0}
+.ck-pf input.bad{border-color:#b42318!important;box-shadow:0 0 0 1px #b42318!important;background:#fffafa}
+.ck input.bad{background:#fffafa}
