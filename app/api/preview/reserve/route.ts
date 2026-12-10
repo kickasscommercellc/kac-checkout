@@ -3,6 +3,7 @@ import { isValidPhoneNumber, parsePhoneNumber } from "libphonenumber-js";
 import { loadPreview, loadQuestions, previewAllowed, reservePreview, allIn } from "../../../../lib/preview";
 import { abortReserved } from "../../../../lib/bokun";
 import { encodeOrder, decodeOrder } from "../../../../lib/order";
+import { usdToEur } from "../../../../lib/fx";
 
 /**
  * Stap 4: plek in Bókun vasthouden zodra de klant naar "Payment" gaat.
@@ -45,20 +46,26 @@ export async function POST(req: Request) {
     const code = String(b.promo || "").trim().slice(0, 40);
     const promoCode = code && /^[\w-]+$/.test(code) ? code : undefined;
 
-    // iDEAL en wallets in EUR, kaart in USD (zoals ingesteld bij AxcessMS).
-    const currency = b.currency === "EUR" ? "EUR" : "USD";
-    const r = await reservePreview({ id, rateId: p.rateId, date, startTimeId: slot.startTimeId, qty, extras, promoCode, contact: { first, last, email, phone }, answers, currency });
+    // Bókun altijd in USD: dan geldt precies de prijs die in Bókun staat (Bókun's eigen EUR-prijzen kunnen afwijken).
+    // iDEAL en wallets betalen in EUR: wij rekenen het all-in USD-bedrag om tegen de ECB-koers.
+    const r = await reservePreview({ id, rateId: p.rateId, date, startTimeId: slot.startTimeId, qty, extras, promoCode, contact: { first, last, email, phone }, answers, currency: "USD" });
     // Klant betaalt all-in (Bókun-bedrag + fee); in Bókun wordt het Bókun-bedrag bevestigd (keuze A).
     // De checkout telt all-in per persoon op; scheelt dat een paar cent met all-in over het totaal, dan geldt het getoonde bedrag.
     const allin = allIn(r.total);
     const shown = Number(b.shown);
-    const charge = currency === "USD" && Number.isFinite(shown) && Math.abs(shown - allin) <= 0.05 ? Math.round(shown * 100) / 100 : allin;
+    const usdCharge = Number.isFinite(shown) && Math.abs(shown - allin) <= 0.05 ? Math.round(shown * 100) / 100 : allin;
+    const currency = b.currency === "EUR" ? "EUR" : "USD";
+    let charge = usdCharge;
+    if (currency === "EUR") {
+      try { charge = (await usdToEur(usdCharge)).eur; }
+      catch (e) { await abortReserved(r.confirmationCode).catch(() => {}); throw e; }
+    }
     const order = encodeOrder({
-      confirmationCode: r.confirmationCode, amount: charge, bokunAmount: r.total, currency: r.currency, provider: "axcess",
+      confirmationCode: r.confirmationCode, amount: charge, bokunAmount: r.total, bokunCurrency: r.currency, currency, provider: "axcess",
       vendor: process.env.VENDOR_ID || "", expiresAt: Date.now() + 28 * 60 * 1000,
       d: { activityId: String(id), title: p.title, date, startTime: slot.time, pax: Object.values(qty).reduce((a, n) => a + n, 0), meeting: p.meeting ? { name: p.meeting.name, address: p.meeting.address, lat: p.meeting.lat, lng: p.meeting.lng } : null, email, firstname: first, surname: last, country: cc, phone },
     });
-    return NextResponse.json({ ok: true, order, ref: r.confirmationCode, total: charge, currency: r.currency });
+    return NextResponse.json({ ok: true, order, ref: r.confirmationCode, total: charge, currency });
   } catch (err) {
     console.error("preview reserve", err);
     const msg = err instanceof Error ? err.message : String(err);

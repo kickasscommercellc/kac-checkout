@@ -61,7 +61,7 @@ export async function GET(req: Request) {
   try {
     const confirmed = await confirmReserved(order.confirmationCode, {
       amount: order.bokunAmount ?? order.amount,
-      currency: order.currency,
+      currency: order.bokunCurrency ?? order.currency,
       transactionId: `AXC-${payment.id}`,
       cardBrand: payment.paymentBrand,
     });
