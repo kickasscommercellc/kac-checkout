@@ -20,7 +20,7 @@ function openCheckout(path: string) {
 
 export default function BookBox(props: { id: number; title: string; photo: string; categories: Cat[]; slots: Slot[]; fromPrice: number | null; freeCancelHours: number | null; fee: number; meeting: string; terms: string; privacy: string; cancelText: string; embed?: boolean }) {
   const { categories, slots, fee } = props;
-  const allIn = (p: number) => Math.round(p * (1 + fee / 100) * 100) / 100;
+  const allIn = (p: number) => Math.round(p * 100) / 100; // fee zit al in de Bókun-prijs (tax)
   const main = categories.find((c) => c.isDefault) || categories[0];
   const [qty, setQty] = useState<Record<number, number>>(main ? { [main.id]: 2 } : {});
   const dates = useMemo(() => [...new Set(slots.map((s) => s.date))].sort(), [slots]);
@@ -30,7 +30,7 @@ export default function BookBox(props: { id: number; title: string; photo: strin
   const slot = times.find((s) => s.time === time);
   const people = Object.values(qty).reduce((a, b) => a + b, 0);
   const total = slot ? categories.reduce((sum, c) => sum + (qty[c.id] || 0) * allIn(slot.prices[c.id] || 0), 0) : 0;
-  const base = slot ? categories.reduce((sum, c) => sum + (qty[c.id] || 0) * (slot.prices[c.id] || 0), 0) : 0;
+  const base = Math.round((total / (1 + fee / 100)) * 100) / 100;
   const [pop, setPop] = useState(false);
   const [open, setOpen] = useState<null | "pax" | "date" | "time">(null);
   const avail = useMemo(() => new Set(dates), [dates]);

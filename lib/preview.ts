@@ -3,9 +3,13 @@ import { getActivity, getAvailability, getCheckoutOptions, reserveForExternalPay
 
 export const FEE_PERCENT = Number(process.env.FEE_PERCENT || "4.5");
 
-/** Prijs inclusief onze service & transaction fee, per persoon afgerond op centen. */
+/**
+ * Prijs die de klant betaalt. De service & transaction fee zit al in de Bókun-prijs
+ * (als tax per aanbieder ingesteld in Bókun), dus hier komt niets meer bij.
+ * FEE_PERCENT gebruiken we alleen om in de uitleg het fee-deel te tonen.
+ */
 export function allIn(price: number): number {
-  return Math.round(price * (1 + FEE_PERCENT / 100) * 100) / 100;
+  return Math.round(price * 100) / 100;
 }
 
 export function previewAllowed(id: number): boolean {
