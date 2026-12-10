@@ -423,3 +423,9 @@
 .ck-other button img{height:26px;max-width:100%;object-fit:contain}
 .ck-other button:hover{border-color:var(--brand)}
 .ck-other button img[src*="google-pay"]{height:38px}
+/* Mislukt (ontwerp 3): rustiger, meer ruimte */
+.ck-fail{margin-bottom:22px;padding:14px 16px}
+.ck-still2{text-align:center;margin:10px 0 0;font-size:13.5px;color:var(--muted)}
+.ck-still2 span{color:#2f7a52;font-weight:800}.ck-still2 b{color:var(--ink);font-variant-numeric:tabular-nums}
+.ck-other{margin-top:26px}
+.ck-consent-end{margin-top:20px!important}

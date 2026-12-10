@@ -356,7 +356,6 @@ export default function CheckoutForm(props: {
               {payFail && !payW && (
                 <>
                   <div className="ck-fail"><span className="ck-fail-x">✕</span><div><b>Your payment was declined</b>No money was charged. Please try again or use another method.</div></div>
-                  <div className="ck-still"><span><span className="ck-still-ok">✓</span>Your spot is still reserved</span><b><Countdown until={holdUntil} /></b></div>
                 </>
               )}
               {!payFail && METHODS.map(([k, t, s]) => (
@@ -364,7 +363,7 @@ export default function CheckoutForm(props: {
                   <span className="r" /><span>{t} {s && <small>{s}</small>}</span>
                 </div>
               ))}
-              <p className="ck-consent">By clicking Pay, you accept the <button type="button" onClick={() => setLegal("terms")}>terms and conditions</button> and <button type="button" onClick={() => setPolicy(true)}>cancellation policy</button>.</p>
+              {!payFail && <p className="ck-consent">By clicking Pay, you accept the <button type="button" onClick={() => setLegal("terms")}>terms and conditions</button> and <button type="button" onClick={() => setPolicy(true)}>cancellation policy</button>.</p>}
               {payW ? (
                 <div className="ck-aci">
                   {payW.mode === "test" && <div className="ck-testmode">TEST MODE — use a test card, no real money</div>}
@@ -375,6 +374,7 @@ export default function CheckoutForm(props: {
               ) : (
               <>
               <button className="ck-pay" onClick={() => pay()} disabled={payBusy || (props.live && (!res || resState === "busy"))}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="4.5" y="10" width="15" height="11" rx="2.5" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /><circle cx="12" cy="15.5" r="1.3" /></svg>{payBusy ? "Starting payment…" : `${payFail ? "Try again" : "Pay"} ${payFail ? "· " : ""}${fmt(shown)}`}</button>
+              {payFail && <p className="ck-still2"><span>✓</span> Your spot is still reserved for <b><Countdown until={holdUntil} /></b></p>}
               {payFail && (
                 <div className="ck-other">
                   <b>Or choose another method</b>
@@ -387,7 +387,7 @@ export default function CheckoutForm(props: {
               )}
               </>
               )}
-              <p className="ck-secure">Payments are secure and encrypted</p>
+              {payFail && !payW && <p className="ck-consent ck-consent-end">By clicking Try again, you accept the <button type="button" onClick={() => setLegal("terms")}>terms and conditions</button> and <button type="button" onClick={() => setPolicy(true)}>cancellation policy</button>.</p>}
               {msg && <div className={"ck-msg" + (/couldn|ended|went wrong/i.test(msg) ? " err" : "")}>{msg}</div>}
             </div>
           )}
