@@ -323,5 +323,5 @@ export async function reservePreview(args: {
     await abortReserved(confirmationCode).catch(() => {});
     throw new Error(`Bókun gaf ${cur} i.p.v. ${currency}: zet ${currency} aan op het booking channel`);
   }
-  return { confirmationCode, total, currency: cur, raw };
+  return { confirmationCode, total, currency: cur };
 }
