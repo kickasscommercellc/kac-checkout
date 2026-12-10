@@ -35,7 +35,7 @@ const Icon = ({ k }: { k: keyof typeof Ico }) => (
 
 const DEMO = {
   confirmationCode: "DEMO-123456", amount: 178, currency: "USD", provider: "axcess" as const, vendor: "demo", expiresAt: 0,
-  d: { activityId: "842117" as string | undefined, title: "Sunset Sail & Snorkel", date: "2026-12-12", startTime: "16:30", pax: 2, durationMin: 150, email: "you@example.com", firstname: "Demo", surname: "Guest", country: "US" as string, meeting: { name: "Harbour Village Marina", address: "Kaya Gobernador N. Debrot, Kralendijk, Bonaire", lat: 12.1636, lng: -68.2797 } },
+  d: { activityId: "1167909" as string | undefined, title: "Watertaxi To Klein Bonaire (and return)", date: "2026-12-12", startTime: "10:00", pax: 2, durationMin: 150, email: "you@example.com", firstname: "Demo", surname: "Guest", country: "US" as string, meeting: { name: "Harbour Village Marina", address: "Kaya Gobernador N. Debrot, Kralendijk, Bonaire", lat: 12.1636, lng: -68.2797 } },
 };
 
 const WHATSAPP = process.env.SUPPORT_WHATSAPP?.replace(/[^\d]/g, "") || "";
