@@ -18,7 +18,7 @@ const MESSAGES: Record<string, { title: string; text: string; tone: "ok" | "wait
   pending: { title: "Payment is processing", text: "This can take a few minutes. You'll get your confirmation by email as soon as it's done.", tone: "wait" },
   attention: { title: "Payment received", text: "We're finalising your booking and will email your confirmation shortly. No need to book again.", tone: "wait" },
   failed: { title: "Payment didn't go through", text: "No money was charged. You can try again or pick another payment method.", tone: "bad" },
-  expired: { title: "Your reservation expired", text: "We hold your spot for 15 minutes. It only takes a minute to start again.", tone: "bad" },
+  expired: { title: "Your reservation expired", text: "We held your spot for 15 minutes.", tone: "bad" },
   error: { title: "Something went wrong", text: "No booking was made. Please try again, or contact us if this keeps happening.", tone: "bad" },
 };
 
@@ -168,7 +168,43 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
     );
   }
 
-  const tone = status === "expired" ? "info" : m.tone;
+  // In behandeling (ontwerp 1) en verlopen (wekker): zelfde opbouw als de bevestigingspagina, met gele box.
+  if (m.tone === "wait" || status === "expired") {
+    const exp = status === "expired";
+    return (
+      <main className="kac kv3">
+        <div className="kv3-page">
+          <div className="kv3-head">
+            {exp ? (
+              <span className="kv3-ck kv3-alarm" aria-hidden><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="13" r="7" /><path d="M12 10v3l2 1.5M4.5 4.5 2.5 6.5M19.5 4.5l2 2M7 20l-1.5 1.5M17 20l1.5 1.5" /></svg></span>
+            ) : (
+              <span className="kv3-spin" aria-hidden />
+            )}
+            <h1>{exp ? "Your reservation expired" : "Confirming your payment…"}</h1>
+            <p>{exp ? "We held your spot for 15 minutes." : "This can take a few minutes. You'll get your confirmation by email as soon as it's done."}</p>
+          </div>
+          <div className="kv3-note">
+            {exp ? <><b>Please book again</b>Nothing was charged and your spot has been released. Choose your time again to secure your spot.</> : <><b>No need to book again</b>Your payment is in. We&apos;ll email your confirmation shortly.</>}
+          </div>
+          {d && (
+            <div className="kv3-card kv3-rows">
+              <div className="kv3-row"><span>Experience</span><b>{d.title}</b></div>
+              <div className="kv3-row"><span>Date</span><b>{[shortDate, d.startTime].filter(Boolean).join(" · ")}</b></div>
+              {d.pax ? <div className="kv3-row"><span>Guests</span><b>{d.pax}</b></div> : null}
+              {!exp && code && <div className="kv3-row"><span>Booking ref</span><b>{code}</b></div>}
+            </div>
+          )}
+          {exp ? (
+            <a className="kv3-btn" href={retryUrl} target={partner ? "_top" : undefined}>Check availability</a>
+          ) : (
+            partner && <div className="kv3-back"><a href={partner} target="_top">Back to {partnerHost}</a></div>
+          )}
+        </div>
+      </main>
+    );
+  }
+
+  const tone = (status === "expired" ? "info" : m.tone) as string;
   const icon = (tone as string) === "ok" ? "✓" : tone === "wait" ? "" : tone === "info" ? "" : "!";
   return (
     <main className="kac kv2">

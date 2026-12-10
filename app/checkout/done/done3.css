@@ -35,3 +35,11 @@ details[open].kv3-meet .kv3-tog::after{content:"Hide map ▴"}
 .kv3-back{text-align:center;margin-top:4px}
 .kv3-back a{color:var(--b);font-weight:700;font-size:16px;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:480px){.kac.kv3{padding:24px 12px 36px}.kv3-head h1{font-size:26px}.kv3-card{padding:18px}.kv3-rows{padding:6px 18px}.kv3-act{font-size:12.5px}}
+/* In behandeling + verlopen */
+.kv3-spin{display:block;width:64px;height:64px;border-radius:50%;border:5px solid var(--bs);border-top-color:var(--b);margin:0 auto 16px;animation:kv3spin 1s linear infinite}
+@keyframes kv3spin{to{transform:rotate(360deg)}}
+.kv3-ck.kv3-alarm{background:#c2410c;width:72px;height:72px}
+.kv3-head p{max-width:360px;margin:0 auto;line-height:1.5}
+.kv3-note{background:#fff4d6;color:#7a5a00;border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.5}
+.kv3-note b{display:block}
+.kv3-btn{display:block;text-align:center;border-radius:999px;padding:15px;font-weight:700;font-size:16px;background:var(--b);color:#fff;text-decoration:none}
