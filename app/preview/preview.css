@@ -475,3 +475,4 @@ a.ck-pay{text-decoration:none}.ck-pay-plain{margin-top:0}
 .ck-pf .ck-ferr{flex-basis:100%;margin:4px 0 0}
 .ck-pf input.bad{border-color:#b42318!important;box-shadow:0 0 0 1px #b42318!important;background:#fffafa}
 .ck input.bad{background:#fffafa}
+.ck-pf input.bad,.ck-pf input.bad:focus{border-color:#b42318!important;box-shadow:0 0 0 1px #b42318!important;outline:0}
