@@ -181,10 +181,10 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
               <span className="kv3-spin" aria-hidden />
             )}
             <h1>{exp ? "Your reservation expired" : "Confirming your payment…"}</h1>
-            <p>{exp ? "We held your spot for 15 minutes." : "This can take a few minutes. You'll get your confirmation by email as soon as it's done."}</p>
+            <p>{exp ? "We held your spot for 15 minutes." : "This usually takes less than a minute."}</p>
           </div>
           <div className="kv3-note">
-            {exp ? <><b>Please book again</b>Nothing was charged and your spot has been released. Choose your time again to secure your spot.</> : <><b>No need to book again</b>Your payment is in. We&apos;ll email your confirmation shortly.</>}
+            {exp ? <><b>Please book again</b>Nothing was charged. Pick your time again to continue.</> : <><b>Please don&apos;t book again</b>Your payment is being processed. We&apos;ll email your confirmation as soon as it&apos;s done.</>}
           </div>
           {d && (
             <div className="kv3-card kv3-rows">
