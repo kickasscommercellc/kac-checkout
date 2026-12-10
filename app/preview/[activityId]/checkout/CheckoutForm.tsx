@@ -413,9 +413,9 @@ export default function CheckoutForm(props: {
                     {payBusy && !payW && <div className="ck-aci-load">Loading secure payment…</div>}
                     {payW && payW.method === k && <>
                       {payW.mode === "test" && <div className="ck-testmode">TEST MODE — use a test card, no real money</div>}
-                      {k === "ideal" && <p className="ck-aci-note">You&apos;ll approve the payment in your banking app and come straight back here. Charged in EUR.</p>}
-                      {(k === "applepay" || k === "googlepay") && <p className="ck-aci-note">Pay in one tap. Charged in EUR.</p>}
                       <form action={payW.shopperResultUrl} className="paymentWidgets" data-brands={payW.brands} target={typeof window !== "undefined" && window.top !== window && k !== "card" ? "_top" : undefined}></form>
+                      {k === "ideal" && <p className="ck-aci-note ck-aci-under">You&apos;ll approve the payment in your banking app and come straight back here. Charged in EUR.</p>}
+                      {(k === "applepay" || k === "googlepay") && <p className="ck-aci-note ck-aci-under">Pay in one tap. Charged in EUR.</p>}
                     </>}
                   </div>
                 )}

@@ -466,3 +466,4 @@
   .ck-aci .wpwl-group-submit,.ck-aci [class*="IDEAL"] .wpwl-group-button{display:flex!important;justify-content:center}
   .ck-aci .gpay-button-fill,.ck-aci [class*="GOOGLEPAY"] .wpwl-group-button,.ck-aci [class*="APPLEPAY"] .wpwl-group-button{display:flex!important;justify-content:center}
 }
+.ck-aci-under{margin:10px 0 2px!important;text-align:center}
