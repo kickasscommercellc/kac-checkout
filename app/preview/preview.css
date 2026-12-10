@@ -443,3 +443,13 @@
 .ck-aci-in{margin:-4px 0 12px}
 .ck-aci-in:not(.ck-aci-card){padding:4px 2px 0}
 .ck-aci-load{font-size:14px;color:var(--muted);padding:10px 2px}
+/* volgorde: kaartnummer, vervaldatum + CVV naast elkaar, naam, straat, betalen */
+.ck-aci-card .wpwl-form-card{display:flex!important;flex-wrap:wrap;column-gap:12px}
+.ck-aci-card .wpwl-form-card>*{order:9;flex:1 1 100%}
+.ck-aci-card .wpwl-group-cardNumber{order:1}
+.ck-aci-card .wpwl-group-expiry{order:2;flex:1 1 calc(50% - 6px)!important;width:auto!important;margin-right:0!important}
+.ck-aci-card .wpwl-group-cvv{order:3;flex:1 1 calc(50% - 6px)!important;width:auto!important}
+.ck-aci-card .wpwl-group-cardHolder{order:4}
+.ck-aci-card .wpwl-group-billing{order:5}
+.ck-aci-card .wpwl-group-submit{order:6}
+.ck-aci-card .wpwl-form-card::before,.ck-aci-card .wpwl-form-card::after{display:none!important}

@@ -233,7 +233,9 @@ export default function CheckoutForm(props: {
             }));
             const btn = document.querySelector(".wpwl-button-pay"); if (btn) btn.textContent = `Pay ${fmt(shown)}`;
             const lbl = (sel: string, txt: string) => document.querySelectorAll(sel).forEach((l) => ((l as HTMLElement).textContent = txt));
+            lbl(".wpwl-group-cardNumber .wpwl-label", "Card number");
             lbl(".wpwl-group-cardHolder .wpwl-label", "Name on card");
+            document.querySelectorAll('[name="card.holder"]').forEach((el) => ((el as HTMLInputElement).placeholder = "Full name"));
             lbl(".wpwl-group-expiry .wpwl-label", "Expiry date");
             lbl(".wpwl-group-billing .wpwl-label", "Street address");
             document.querySelectorAll('[name="billing.street1"]').forEach((el) => ((el as HTMLInputElement).placeholder = "Street and number"));
