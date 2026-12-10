@@ -3,6 +3,8 @@ import Gallery from "./Gallery";
 import BookBox from "./BookBox";
 import Share from "./Share";
 import Clamp from "./Clamp";
+import { placeFor } from "../../../lib/places";
+import "./map.css";
 
 
 
@@ -59,6 +61,10 @@ export default async function Product({ id, layout = "b", embed = false, shareUr
   const gkey = process.env.GOOGLE_MAPS_KEY;
   const sty = ["feature:poi|visibility:off", "feature:transit|visibility:off", "feature:water|color:0xc9dcf2", "feature:landscape|color:0xf3f4f6"].map((x) => "&style=" + encodeURIComponent(x)).join("");
   const staticMap = gkey && p.meeting?.lat ? `https://maps.googleapis.com/maps/api/staticmap?center=${p.meeting.lat},${p.meeting.lng}&zoom=16&size=600x340&scale=2&markers=color:0x3153be%7C${p.meeting.lat},${p.meeting.lng}${sty}&key=${gkey}` : null;
+  // Google-bedrijfsprofiel (Maps Embed API): naam, sterren, route. Anders het vaste kaartje.
+  const place = placeFor(id);
+  const embedMap = gkey && place ? `https://www.google.com/maps/embed/v1/place?key=${gkey}&q=${encodeURIComponent(place.q)}&center=${place.lat},${place.lng}&zoom=17&maptype=roadmap` : null;
+  const mapsLink = place ? `https://maps.google.com/?cid=${place.cid}` : maps;
   const half = p.included.length > 0 && p.bring.length > 0 ? "pv-tile" : "pv-tile w";
   const users = <><circle cx="9" cy="8" r="3" /><path d="M3.5 19a5.5 5.5 0 0 1 11 0" /><circle cx="17" cy="9" r="2.4" /><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5" /></>;
   const kid = <><circle cx="8" cy="6" r="2.6" /><path d="M4 21v-6a4 4 0 0 1 8 0v6" /><circle cx="17" cy="11" r="2" /><path d="M14.3 21v-3.5a2.7 2.7 0 0 1 5.4 0V21" /></>;
@@ -79,12 +85,13 @@ export default async function Product({ id, layout = "b", embed = false, shareUr
       {p.meeting && (
         <details className="pv-sec" open>
           <summary><h2>Meeting point</h2><Chev /></summary>
-          <div className={"pv-meet" + (staticMap ? " has-map" : "")}>
+          <div className={"pv-meet" + (staticMap || embedMap ? " has-map" : "")}>
             <div className="txt">
               <span className="pin"><Svg d={I.pin} /></span>
-              <div><b>{p.meeting.name}</b>{p.meeting.address && <span>{p.meeting.address}</span>}{maps && <a href={maps} target="_blank" rel="noreferrer">Open in Google Maps ›</a>}</div>
+              <div><b>{p.meeting.name}</b>{p.meeting.address && <span>{p.meeting.address}</span>}{mapsLink && <a href={mapsLink} target="_blank" rel="noreferrer">Open in Google Maps ›</a>}</div>
             </div>
-            {staticMap && maps && <a className="map" href={maps} target="_blank" rel="noreferrer" aria-label="Open in Google Maps"><img src={staticMap} alt={`Map of ${p.meeting.name}`} loading="lazy" /></a>}
+            {embedMap && <div className="map pv-gmap"><iframe src={embedMap} title={`Map of ${place!.q}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen /></div>}
+            {!embedMap && staticMap && maps && <a className="map" href={maps} target="_blank" rel="noreferrer" aria-label="Open in Google Maps"><img src={staticMap} alt={`Map of ${p.meeting.name}`} loading="lazy" /></a>}
           </div>
         </details>
       )}
