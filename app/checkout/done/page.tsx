@@ -125,10 +125,10 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
 
           <div className="kv3-acts" style={{ gridTemplateColumns: `repeat(${btns.length + (meet ? 1 : 0) + (invoice ? 1 : 0)}, 1fr)` }}>
             {btns.map((x, i) => (
-              <a key={x.label} className={"kv3-act" + (i === 0 && x.icon === "ticket" ? " main" : "")} href={x.href} {...(x.ext ? { target: "_blank", rel: "noopener" } : {})}><i>{x.e}</i>{x.label}</a>
+              <a key={x.label} className={"kv3-act" + (i === 0 && x.icon === "ticket" ? " main" : "")} href={x.href} {...(x.ext || x.icon === "ticket" ? { target: "_blank", rel: "noopener" } : {})}><i>{x.e}</i>{x.label}</a>
             ))}
             {meet && <MeetLink className="kv3-act"><i>📍</i>Meeting point</MeetLink>}
-            {invoice && <a className="kv3-act" href={invoice.href}><i>📄</i>Invoice</a>}
+            {invoice && <a className="kv3-act" href={invoice.href} target="_blank" rel="noopener"><i>📄</i>Invoice</a>}
           </div>
 
           {(meet || cancelTitle || act?.bring?.length) && (
@@ -249,7 +249,7 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
           {(m.tone as string) === "ok" && actions.length > 0 && (
             <div className="kv2-acts" style={{ gridTemplateColumns: `repeat(${actions.length}, 1fr)` }}>
               {actions.map((x) => (
-                <a key={x.label} className={"kv2-act" + (x.icon === "ticket" ? " main" : "")} href={x.href} {...(x.ext ? { target: "_blank", rel: "noopener" } : {})}>
+                <a key={x.label} className={"kv2-act" + (x.icon === "ticket" ? " main" : "")} href={x.href} {...(x.ext || x.icon === "ticket" ? { target: "_blank", rel: "noopener" } : {})}>
                   <Icon k={x.icon} />
                   {x.label}
                 </a>

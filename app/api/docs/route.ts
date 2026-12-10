@@ -14,7 +14,8 @@ export async function GET(req: Request) {
   return new Response(pdf.body, {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${kind}-${docs.code}.pdf"`,
+      // inline: de klant ziet het ticket/de factuur direct (pdf-viewer met downloadknop); ?dl=1 downloadt meteen.
+      "Content-Disposition": `${u.searchParams.get("dl") === "1" ? "attachment" : "inline"}; filename="${kind}-${docs.code}.pdf"`,
       "Cache-Control": "private, no-store",
     },
   });
