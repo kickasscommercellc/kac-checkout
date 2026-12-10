@@ -58,7 +58,18 @@ export async function POST(req: Request) {
       vendor: process.env.VENDOR_ID || "", expiresAt: Date.now() + 28 * 60 * 1000,
       d: { activityId: String(id), title: p.title, date, startTime: slot.time, pax: Object.values(qty).reduce((a, n) => a + n, 0), meeting: p.meeting ? { name: p.meeting.name, address: p.meeting.address, lat: p.meeting.lat, lng: p.meeting.lng } : null, email, firstname: first, surname: last, country: cc, phone },
     });
-    return NextResponse.json({ ok: true, order, ref: r.confirmationCode, total: charge, currency: r.currency });
+        // TIJDELIJK (prijsonderzoek EUR): alleen prijsvelden uit de Bókun-response, met debug:"price". Weer weghalen.
+    const pick = (o: any, depth = 0): any => {
+      if (depth > 6 || o == null) return undefined;
+      if (Array.isArray(o)) return o.slice(0, 10).map((x) => pick(x, depth + 1));
+      if (typeof o !== "object") return o;
+      const out: Record<string, any> = {};
+      for (const [k, v] of Object.entries(o)) {
+        if (/price|amount|currency|fee|discount|title|invoice|line|tax|rate|total|extra|quantity|categor|product|booking|activity/i.test(k) && !/email|phone|name|contact|answer|question/i.test(k)) out[k] = typeof v === "object" ? pick(v, depth + 1) : v;
+      }
+      return out;
+    };
+    return NextResponse.json({ ok: true, order, ref: r.confirmationCode, total: charge, currency: r.currency, ...(b.debug === "price" ? { debug: pick(r.raw) } : {}) });
   } catch (err) {
     console.error("preview reserve", err);
     const msg = err instanceof Error ? err.message : String(err);
