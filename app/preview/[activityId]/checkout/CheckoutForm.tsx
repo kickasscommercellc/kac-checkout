@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { isValidPhoneNumber } from "libphonenumber-js";
 import type { PreviewQuestion } from "../../../../lib/preview";
 import { LEGAL } from "../../../../lib/legal";
@@ -7,7 +7,7 @@ import { LEGAL } from "../../../../lib/legal";
 const LOGOS: Record<string, string[]> = { ideal: ["svg/ideal-wero.svg"], card: ["svg/visa.svg", "svg/mastercard.svg"], applepay: ["svg/apple-pay.svg"], googlepay: ["svg/google-pay.svg"] };
 const METHODS: [string, string, string?][] = [
   ["ideal", "iDEAL | Wero"],
-  ["card", "Credit / debit card", "(Visa, Mastercard, Maestro, Discover, Diners)"],
+  ["card", "Credit / debit card"],
   ["applepay", "Apple Pay"],
   ["googlepay", "Google Pay"],
 ];
@@ -214,11 +214,17 @@ export default function CheckoutForm(props: {
           billingAddress: { country: (c.cc || "").toUpperCase() },
           mandatoryBillingFields: { country: true, state: false, city: false, postcode: false, street1: true, street2: false },
           onReady: () => {
-            ["billing.state", "billing.city", "billing.postcode", "billing.street2"].forEach((n) => document.querySelectorAll(`[name="${n}"]`).forEach((el) => {
+            // Alleen wat verplicht is tonen: land komt uit de contactgegevens (verborgen, wel meegestuurd).
+            ["billing.country", "billing.state", "billing.city", "billing.postcode", "billing.street2"].forEach((n) => document.querySelectorAll(`[name="${n}"]`).forEach((el) => {
               (el as HTMLElement).style.display = "none";
               const id = (el as HTMLElement).id; if (id) document.querySelectorAll(`label[for="${id}"]`).forEach((l) => ((l as HTMLElement).style.display = "none"));
             }));
             const btn = document.querySelector(".wpwl-button-pay"); if (btn) btn.textContent = `Pay ${fmt(shown)}`;
+            const lbl = (sel: string, txt: string) => document.querySelectorAll(sel).forEach((l) => ((l as HTMLElement).textContent = txt));
+            lbl(".wpwl-group-cardHolder .wpwl-label", "Name on card");
+            lbl(".wpwl-group-expiry .wpwl-label", "Expiry date");
+            lbl(".wpwl-group-billing .wpwl-label", "Street address");
+            document.querySelectorAll('[name="billing.street1"]').forEach((el) => ((el as HTMLInputElement).placeholder = "Street and number"));
           },
         }
       : payW.method === "googlepay"
@@ -376,12 +382,21 @@ export default function CheckoutForm(props: {
                 </>
               )}
               {!payFail && METHODS.filter(([k]) => k !== "applepay" || hasApplePay).map(([k, t, s]) => (
-                <div key={k} className={"ck-pm" + (m === k ? " on" : "")} onClick={() => setM(k)} role="radio" aria-checked={m === k}>
+                <Fragment key={k}>
+                <div className={"ck-pm" + (m === k ? " on" : "")} onClick={() => setM(k)} role="radio" aria-checked={m === k}>
                   <span className="r" /><span>{t} {s && <small>{s}</small>}</span>
+                  {k === "card" && <span className="ck-pm-logos">{LOGOS.card.map((l) => <img key={l} src={`/preview/logos/${l}`} alt="" />)}</span>}
                 </div>
+                {payW && payW.method === k && k === "card" && (
+                  <div className="ck-aci ck-aci-card">
+                    {payW.mode === "test" && <div className="ck-testmode">TEST MODE — use a test card, no real money</div>}
+                    <form action={payW.shopperResultUrl} className="paymentWidgets" data-brands={payW.brands}></form>
+                  </div>
+                )}
+                </Fragment>
               ))}
               {!payFail && <p className="ck-consent">By clicking Pay, you accept the <button type="button" onClick={() => setLegal("terms")}>terms and conditions</button> and <button type="button" onClick={() => setPolicy(true)}>cancellation policy</button>.</p>}
-              {payW ? (
+              {payW && payW.method === "card" ? null : payW ? (
                 <div className="ck-aci">
                   {payW.mode === "test" && <div className="ck-testmode">TEST MODE — use a test card, no real money</div>}
                   {payW.method === "ideal" && <p className="ck-aci-note">You&apos;ll approve the payment in your banking app and come straight back here. Charged in EUR.</p>}
