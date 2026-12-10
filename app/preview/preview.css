@@ -461,3 +461,4 @@
   .ck-aci .gpay-button-fill,.ck-aci [class*="GOOGLEPAY"] .wpwl-group-button,.ck-aci [class*="APPLEPAY"] .wpwl-group-button{display:flex!important;justify-content:center}
 }
 .ck-aci-under{margin:10px 0 2px!important;text-align:center}
+.ck-aci-in:not(.ck-aci-card){margin:6px 0 14px!important;padding-top:10px!important}
