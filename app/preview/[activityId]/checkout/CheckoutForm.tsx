@@ -67,6 +67,11 @@ export default function CheckoutForm(props: {
   const m = mSel;
   // Mislukte betaling: terug in de checkout met de plek nog vast.
   const [payFail, setPayFail] = useState(false);
+  // "declined" = betaling geweigerd na terugkeer; "wallet" = Google/Apple Pay kon niet starten (nog vóór AxcessMS).
+  const [failKind, setFailKind] = useState<"declined" | "wallet">("declined");
+  // Apple Pay alleen tonen waar het kan (Safari op Apple-apparaat).
+  const [hasApplePay, setHasApplePay] = useState(true);
+  useEffect(() => { try { const A = (window as any).ApplePaySession; setHasApplePay(!!(A && A.canMakePayments())); } catch { setHasApplePay(false); } }, []);
   const [holdSecs, setHoldSecs] = useState<number | undefined>(undefined);
   const [holdUntil, setHoldUntil] = useState(0);
   const [msg, setMsg] = useState("");
@@ -99,7 +104,7 @@ export default function CheckoutForm(props: {
       holdUntilRef.current = sv.holdUntil; setHoldUntil(sv.holdUntil);
       setHoldSecs(Math.round((sv.holdUntil - Date.now()) / 1000)); setRun((x) => x + 1);
       setDone(Object.fromEntries(steps.filter((x) => x !== "pay").map((x) => [x, true])));
-      setOpen("pay"); setPayFail(true);
+      setOpen("pay"); setFailKind("declined"); setPayFail(true);
       setTimeout(() => document.getElementById("ck-pay")?.scrollIntoView({ block: "start" }), 100);
     } catch { /* */ }
     // eslint-disable-next-line
@@ -167,6 +172,12 @@ export default function CheckoutForm(props: {
   // Stap 5: betaling bij AxcessMS klaarzetten. iDEAL en wallets in EUR, kaart in USD: zo nodig eerst in die valuta opnieuw reserveren.
   const [payW, setPayW] = useState<null | { scriptUrl: string; brands: string; shopperResultUrl: string; entityId?: string; mode: string; method: string }>(null);
   const [payBusy, setPayBusy] = useState(false);
+  const walletFail = () => {
+    try { (window as any).wpwl?.unload?.(); } catch { /* */ }
+    payingRef.current = false;
+    setPayW(null); setFailKind("wallet"); setPayFail(true);
+    setTimeout(() => document.getElementById("ck-pay")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
   const pay = async (pm?: string) => {
     const m = pm || mSel;
     if (expired) return;
@@ -213,11 +224,15 @@ export default function CheckoutForm(props: {
       : payW.method === "googlepay"
       ? { style: "plain", locale: "en", googlePay: { gatewayMerchantId: payW.entityId, merchantName: "Kick Ass Commerce", allowedAuthMethods: ["PAN_ONLY", "CRYPTOGRAM_3DS"], allowedCardNetworks: ["VISA", "MASTERCARD", "DISCOVER"] } }
       : { style: "plain", locale: "en" };
+    const wallet = payW.method === "googlepay" || payW.method === "applepay";
+    // Google/Apple Pay weigert of start niet: zelfde foutmelding als bij een geweigerde betaling.
+    if (wallet) w.wpwlOptions.onError = (e: any) => { if (!/cancel/i.test(String(e?.event || e?.message || ""))) walletFail(); };
+    const t = wallet ? window.setTimeout(() => { if (!document.querySelector(".paymentWidgets button, .paymentWidgets .wpwl-apple-pay-button, .paymentWidgets .gpay-button, .paymentWidgets [class*='google'], .paymentWidgets [class*='apple']")) walletFail(); }, 8000) : 0;
     try { w.wpwl?.unload?.(); } catch { /* */ }
     const s = document.createElement("script");
     s.src = payW.scriptUrl; s.async = true;
     document.body.appendChild(s);
-    return () => { s.remove(); try { w.wpwl?.unload?.(); } catch { /* */ } };
+    return () => { window.clearTimeout(t); s.remove(); try { w.wpwl?.unload?.(); } catch { /* */ } };
     // eslint-disable-next-line
   }, [payW]);
   const applyPromo = async () => {
@@ -355,10 +370,12 @@ export default function CheckoutForm(props: {
               {props.live && resState === "failed" && <div className="ck-msg err">We couldn&apos;t hold your spot. <button type="button" className="ck-lnk" onClick={() => reserve()}>Try again</button></div>}
               {payFail && !payW && (
                 <>
-                  <div className="ck-fail"><span className="ck-fail-x">✕</span><div><b>Your payment was declined</b>No money was charged. Please try again or use another method.</div></div>
+                  <div className="ck-fail"><span className="ck-fail-x">✕</span><div>{failKind === "wallet"
+                    ? <><b>{m === "applepay" ? "Apple Pay" : "Google Pay"} isn&apos;t available right now</b>No money was charged. Please choose another method.</>
+                    : <><b>Your payment was declined</b>No money was charged. Please try again or use another method.</>}</div></div>
                 </>
               )}
-              {!payFail && METHODS.map(([k, t, s]) => (
+              {!payFail && METHODS.filter(([k]) => k !== "applepay" || hasApplePay).map(([k, t, s]) => (
                 <div key={k} className={"ck-pm" + (m === k ? " on" : "")} onClick={() => setM(k)} role="radio" aria-checked={m === k}>
                   <span className="r" /><span>{t} {s && <small>{s}</small>}</span>
                 </div>
@@ -373,12 +390,12 @@ export default function CheckoutForm(props: {
                 </div>
               ) : (
               <>
-              <button className="ck-pay" onClick={() => pay()} disabled={payBusy || (props.live && (!res || resState === "busy"))}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="4.5" y="10" width="15" height="11" rx="2.5" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /><circle cx="12" cy="15.5" r="1.3" /></svg>{payBusy ? "Starting payment…" : `${payFail ? "Try again" : "Pay"} ${payFail ? "· " : ""}${fmt(shown)}`}</button>
+              {!(payFail && failKind === "wallet") && <button className="ck-pay" onClick={() => pay()} disabled={payBusy || (props.live && (!res || resState === "busy"))}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="4.5" y="10" width="15" height="11" rx="2.5" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /><circle cx="12" cy="15.5" r="1.3" /></svg>{payBusy ? "Starting payment…" : `${payFail ? "Try again" : "Pay"} ${payFail ? "· " : ""}${fmt(shown)}`}</button>}
               {payFail && <p className="ck-still2"><span>✓</span> Your spot is still reserved for <b><Countdown until={holdUntil} /></b></p>}
               {payFail && (
                 <div className="ck-other">
-                  <b>Or choose another method</b>
-                  <div>{METHODS.filter(([k]) => k !== m).map(([k, t]) => (
+                  <b>{failKind === "wallet" ? "Choose another method" : "Or choose another method"}</b>
+                  <div>{METHODS.filter(([k]) => k !== m && (k !== "applepay" || hasApplePay)).map(([k, t]) => (
                     <button key={k} type="button" disabled={payBusy} aria-label={t} title={t} onClick={() => { setM(k); pay(k); }}>
                       {(LOGOS[k] || []).map((l) => <img key={l} src={`/preview/logos/${l}`} alt="" />)}
                     </button>
@@ -387,7 +404,7 @@ export default function CheckoutForm(props: {
               )}
               </>
               )}
-              {payFail && !payW && <p className="ck-consent ck-consent-end">By clicking Try again, you accept the <button type="button" onClick={() => setLegal("terms")}>terms and conditions</button> and <button type="button" onClick={() => setPolicy(true)}>cancellation policy</button>.</p>}
+              {payFail && !payW && <p className="ck-consent ck-consent-end">By clicking {failKind === "wallet" ? "a payment method" : "Try again"}, you accept the <button type="button" onClick={() => setLegal("terms")}>terms and conditions</button> and <button type="button" onClick={() => setPolicy(true)}>cancellation policy</button>.</p>}
               {msg && <div className={"ck-msg" + (/couldn|ended|went wrong/i.test(msg) ? " err" : "")}>{msg}</div>}
             </div>
           )}
