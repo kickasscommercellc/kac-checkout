@@ -1,7 +1,12 @@
 import "../../book/book.css";
 import "./done.css";
+import "./done2.css";
+import "./done3.css";
 import { headers } from "next/headers";
 import Upsell from "./Upsell";
+import MeetLink from "./MeetLink";
+import { loadPreview } from "../../../lib/preview";
+import { placeFor } from "../../../lib/places";
 import { enabledMethods, STATEMENT_NAME } from "../../../lib/methods";
 import { readOrderForDisplay, readDocs } from "../../../lib/order";
 import { UPSELL, PRODUCTS_DEMO, BUNDLE_DEMO } from "../../../lib/upsell";
@@ -13,7 +18,7 @@ const MESSAGES: Record<string, { title: string; text: string; tone: "ok" | "wait
   pending: { title: "Payment is processing", text: "This can take a few minutes. You'll get your confirmation by email as soon as it's done.", tone: "wait" },
   attention: { title: "Payment received", text: "We're finalising your booking and will email your confirmation shortly. No need to book again.", tone: "wait" },
   failed: { title: "Payment didn't go through", text: "No money was charged. You can try again or pick another payment method.", tone: "bad" },
-  expired: { title: "Your reservation expired", text: "We hold your spot for 30 minutes. Please start again; it only takes a minute.", tone: "bad" },
+  expired: { title: "Your reservation expired", text: "We hold your spot for 15 minutes. It only takes a minute to start again.", tone: "bad" },
   error: { title: "Something went wrong", text: "No booking was made. Please try again, or contact us if this keeps happening.", tone: "bad" },
 };
 
@@ -36,7 +41,7 @@ const DEMO = {
 const WHATSAPP = process.env.SUPPORT_WHATSAPP?.replace(/[^\d]/g, "") || "";
 const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || "info@kickasscommerce.com";
 
-export default async function Done({ searchParams }: { searchParams: Promise<{ status?: string; code?: string; reason?: string; t?: string; demo?: string; docs?: string; added?: string; addfail?: string; back?: string }> }) {
+export default async function Done({ searchParams }: { searchParams: Promise<{ status?: string; code?: string; reason?: string; t?: string; demo?: string; docs?: string; added?: string; addfail?: string; back?: string; pm?: string }> }) {
   const sp = await searchParams;
   const demo = sp.demo === "1";
   const { status = "error", reason, t } = sp;
@@ -75,63 +80,159 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
   const back = "/checkout/done?" + new URLSearchParams(Object.entries(sp).filter(([k, v]) => typeof v === "string" && k !== "added" && k !== "addfail") as [string, string][]).toString();
   const money = o ? new Intl.NumberFormat("en-US", { style: "currency", currency: o.currency }).format(o.amount) : "";
 
+  // Gegevens van de activiteit (ophaalpunt, annulering) uit Bókun, voor "Good to know".
+  const act = paid && od?.activityId ? await loadPreview(Number(od.activityId)).catch(() => null) : null;
+  const meet = act?.meeting || d?.meeting || null;
+  const place = od?.activityId ? placeFor(Number(od.activityId)) : null;
+  const gkey = process.env.GOOGLE_MAPS_KEY;
+  const mapSrc = gkey && (place || meet?.lat) ? `https://www.google.com/maps/embed/v1/place?key=${gkey}&q=${encodeURIComponent(place ? place.q : `${meet!.lat},${meet!.lng}`)}${place ? `&center=${place.lat},${place.lng}` : ""}&zoom=17` : null;
+  const mapsLink = place ? `https://maps.google.com/?cid=${place.cid}` : dir;
+  // Gratis annuleren tot: starttijd min het aantal uren uit Bókun (lokale tijd van de activiteit).
+  const cancelUntil = (() => {
+    if (!act?.freeCancelHours || !d?.date) return "";
+    const [h, mi] = (d.startTime || "00:00").split(":").map(Number);
+    const t0 = Date.UTC(+d.date.slice(0, 4), +d.date.slice(5, 7) - 1, +d.date.slice(8, 10), h, mi) - act.freeCancelHours * 3600e3;
+    const x = new Date(t0);
+    return `${x.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })}, ${x.toISOString().slice(11, 16)}`;
+  })();
+  const cancelTitle = cancelUntil ? "Free cancellation" : act?.cancelLines?.[0] || "";
+  const METHOD: Record<string, string> = { IDEAL_VA: "iDEAL", IDEAL: "iDEAL", VISA: "Visa", MASTER: "Mastercard", MAESTRO: "Maestro", DISCOVER: "Discover", DINERS: "Diners", AMEX: "Amex", APPLEPAY: "Apple Pay", GOOGLEPAY: "Google Pay" };
+  const method = demo ? "iDEAL" : sp.pm ? METHOD[sp.pm] || sp.pm : "";
+  const mail = `mailto:${SUPPORT_EMAIL}${code ? `?subject=${encodeURIComponent("Booking " + code)}` : ""}`;
+
+  if (m.tone === "ok") {
+    const tickets = actions.filter((x) => x.icon === "ticket");
+    const invoice = actions.find((x) => x.icon === "invoice");
+    const cal = actions.find((x) => x.icon === "calendar");
+    const btns = [...tickets.map((x) => ({ ...x, e: "🎟" })), ...(cal ? [{ ...cal, label: "Add to calendar", e: "📅" }] : [])];
+    return (
+      <main className="kac kv3">
+        <div className="kv3-page">
+          <div className="kv3-head">
+            <span className="kv3-ck" aria-hidden><svg viewBox="0 0 24 24" width="30" height="30"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+            <h1>You&apos;re booked!</h1>
+            <p>{d?.email ? `Confirmation sent to ${d.email}` : "Your confirmation is on its way to your inbox."}</p>
+          </div>
+
+          <div className="kv3-card kv3-rows">
+            {d && <div className="kv3-row"><span>Experience</span><b>{d.title}</b></div>}
+            {d && <div className="kv3-row"><span>Date</span><b>{[shortDate, d.startTime].filter(Boolean).join(" · ")}</b></div>}
+            {d?.pax ? <div className="kv3-row"><span>Guests</span><b>{d.pax}</b></div> : null}
+            {code && <div className="kv3-row"><span>Booking ref</span><b>{code}</b></div>}
+            {o && <div className="kv3-row kv3-paid"><span>Paid</span><b>{money}</b><small>Shows on your statement as {STATEMENT_NAME}</small></div>}
+            {method && <div className="kv3-row"><span>Method</span><b>{method}</b></div>}
+          </div>
+
+          <div className="kv3-acts" style={{ gridTemplateColumns: `repeat(${btns.length + (meet ? 1 : 0) + (invoice ? 1 : 0)}, 1fr)` }}>
+            {btns.map((x, i) => (
+              <a key={x.label} className={"kv3-act" + (i === 0 && x.icon === "ticket" ? " main" : "")} href={x.href} {...(x.ext ? { target: "_blank", rel: "noopener" } : {})}><i>{x.e}</i>{x.label}</a>
+            ))}
+            {meet && <MeetLink className="kv3-act"><i>📍</i>Meeting point</MeetLink>}
+            {invoice && <a className="kv3-act" href={invoice.href}><i>📄</i>Invoice</a>}
+          </div>
+
+          {(meet || cancelTitle || act?.bring?.length) && (
+            <div className="kv3-card">
+              <h2>Good to know</h2>
+              {meet && (
+                <details className="kv3-it kv3-meet" id="meet">
+                  <summary>
+                    <span className="kv3-ico">📍</span>
+                    <div><b>Meeting point</b><span>{meet.name || meet.address}</span></div>
+                    <em className="kv3-tog" />
+                  </summary>
+                  {mapSrc ? (
+                    <div className="kv3-map"><iframe src={mapSrc} title="Meeting point map" loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen /></div>
+                  ) : null}
+                  {mapsLink && <a className="kv3-maplink" href={mapsLink} target="_blank" rel="noopener">Open in Google Maps ›</a>}
+                </details>
+              )}
+              {cancelTitle && (
+                <div className="kv3-it">
+                  <span className="kv3-ico blue">↩</span>
+                  <div><b>{cancelTitle}</b><span>{cancelUntil ? <>Full refund until {cancelUntil}</> : act?.cancelLines?.[1] || ""}</span></div>
+                </div>
+              )}
+              {act?.bring?.length ? (
+                <div className="kv3-it">
+                  <span className="kv3-ico">📋</span>
+                  <div><b>What to bring</b><span>{act.bring.join(" · ")}</span></div>
+                </div>
+              ) : null}
+            </div>
+          )}
+
+          {partner && <div className="kv3-back"><a href={partner} target="_top">Back to {partnerHost}</a></div>}
+        </div>
+      </main>
+    );
+  }
+
+  const tone = status === "expired" ? "info" : m.tone;
+  const icon = (tone as string) === "ok" ? "✓" : tone === "wait" ? "" : tone === "info" ? "" : "!";
   return (
-    <main className="kac">
-      <div className="kac-done">
-        {paid ? (
-          <div className="kac-c1-head">
-            <span className={`kac-c1-ok ${m.tone}`} aria-hidden>
-              {m.tone === "ok" ? (
-                <svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+    <main className="kac kv2">
+      <div className="kv2-page">
+        <div className="kv2-card">
+          <div className="kv2-head">
+            <span className={`kv2-ic ${tone}`} aria-hidden>
+              {tone === "wait" || tone === "info" ? (
+                <svg viewBox="0 0 24 24" width="26" height="26"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" strokeWidth="2.2" /><path d="M12 9v4l2.5 1.5M9 2h6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
+              ) : icon === "✓" ? (
+                <svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
               ) : (
-                <svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="8" fill="none" stroke="#fff" strokeWidth="2.4" /><path d="M12 8v4.5l2.5 1.5" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" /></svg>
+                <svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 7v6M12 16.5v.5" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" /></svg>
               )}
             </span>
-            <div>
-              <h1>{m.tone === "ok" ? "You're booked!" : m.title}</h1>
-              <p>{m.tone === "ok" ? (d?.email ? `Tickets sent to ${d.email}` : "Your tickets are on their way to your inbox.") : m.text}</p>
+            <h1>{(m.tone as string) === "ok" ? "You're booked!" : m.title}</h1>
+            <p>{(m.tone as string) === "ok" ? (d?.email ? `Confirmation sent to ${d.email}` : "Your confirmation is on its way to your inbox.") : m.text}</p>
+          </div>
+
+          {tone === "wait" && (
+            <div className="kv2-alert">
+              <b>No need to book again</b>Your payment is in. We&apos;ll email your confirmation shortly.
             </div>
-          </div>
-        ) : (
-          <div className={`kac-done-hero ${m.tone}`}>
-            <div className="kac-done-icon" aria-hidden>
-              <svg viewBox="0 0 24 24" width="28" height="28"><path d="M12 7v6M12 16.5v.5" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></svg>
+          )}
+
+          {(d && (paid || status === "expired")) && (
+            <div className="kv2-box">
+              <div className="kv2-title">{d.title}</div>
+              <div className="kv2-meta">{[d.date ? new Date(d.date + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : null, d.startTime, d.pax ? `${d.pax} ${d.pax === 1 ? "person" : "people"}` : null].filter(Boolean).join(" · ")}</div>
+              {placeText(d) && <div className="kv2-meta">{placeText(d)}</div>}
             </div>
-            <h1>{m.title}</h1>
-            <p>{m.text}</p>
-          </div>
-        )}
+          )}
 
-        {paid && (d || code) && (
-          <div className="kac-card kac-c1-sum">
-            {d && <div className="kac-c1-title">{d.title}</div>}
-            {d && (
-              <div className="kac-c1-meta">
-                {[shortDate, d.startTime, d.pax ? `${d.pax} ${d.pax === 1 ? "person" : "people"}` : null].filter(Boolean).join(" · ")}
-              </div>
-            )}
-            {d && placeText(d) && <div className="kac-c1-meta">{placeText(d)}</div>}
-            {code && (
-              <div className="kac-c1-ref">
-                Ref <b>{code}</b>{o ? ` · ${money} paid` : ""}
-                <div className="kac-c1-stmt">Shows on your statement as {STATEMENT_NAME}</div>
-              </div>
-            )}
-          </div>
-        )}
+          {paid && code && (
+            <div className="kv2-box">
+              <div className="kv2-row"><span>Booking ref</span><b>{code}</b></div>
+              {o && <div className="kv2-row"><span>Paid</span><b>{money}</b></div>}
+              {o && <div className="kv2-stmt">Shows on your statement as {STATEMENT_NAME}</div>}
+            </div>
+          )}
 
-        {m.tone === "ok" && (actions.length > 0) && (
-          <div className="kac-c1-actions" style={{ gridTemplateColumns: `repeat(${actions.length}, 1fr)` }}>
-            {actions.map((x) => (
-              <a key={x.label} className={"kac-c1-btn" + (x.icon === "ticket" ? " main" : "")} href={x.href} {...(x.ext ? { target: "_blank", rel: "noopener" } : {})}>
-                <Icon k={x.icon} />
-                {x.label}
-              </a>
-            ))}
-          </div>
-        )}
+          {(m.tone as string) === "ok" && actions.length > 0 && (
+            <div className="kv2-acts" style={{ gridTemplateColumns: `repeat(${actions.length}, 1fr)` }}>
+              {actions.map((x) => (
+                <a key={x.label} className={"kv2-act" + (x.icon === "ticket" ? " main" : "")} href={x.href} {...(x.ext ? { target: "_blank", rel: "noopener" } : {})}>
+                  <Icon k={x.icon} />
+                  {x.label}
+                </a>
+              ))}
+            </div>
+          )}
 
-        {m.tone === "ok" && demo && (
+          {!paid && <a className="kv2-btn primary" href={retryUrl} target={partner ? "_top" : undefined}>{status === "expired" ? "Check availability" : "Try again"}</a>}
+          {partner && <a className={"kv2-btn " + (paid ? "primary" : "")} href={partner} target="_top">Back to {partnerHost}</a>}
+
+          <div className="kv2-help">
+            Questions?{" "}
+            {wa && <><a href={wa} target="_blank" rel="noopener">WhatsApp us</a>{" · "}</>}
+            <a href={`mailto:${SUPPORT_EMAIL}${code ? `?subject=${encodeURIComponent("Booking " + code)}` : ""}`}>Email us</a>
+          </div>
+          {!paid && reason && demo && <p className="kv2-tech">Technical info: {reason}</p>}
+        </div>
+
+        {(m.tone as string) === "ok" && demo && (
           <Upsell
             products={PRODUCTS_DEMO}
             bundle={BUNDLE_DEMO}
@@ -146,7 +247,7 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
           />
         )}
 
-        {m.tone === "ok" && UPSELL.length > 0 && (
+        {(m.tone as string) === "ok" && UPSELL.length > 0 && (
           <section className="kac-up">
             <h2>Complete your trip</h2>
             <div className="kac-up-grid">
@@ -173,19 +274,6 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
           </section>
         )}
 
-        {paid && partner && (
-          <a className="kac-done-btn primary kac-back-partner" href={partner} target="_top">Back to {partnerHost}</a>
-        )}
-
-        <div className={paid ? "kac-c1-help" : "kac-done-help"}>
-          {!paid && (
-            <a className="kac-done-btn primary" href={retryUrl} target={partner ? "_top" : undefined}>Try again</a>
-          )}
-          {paid && <span>Questions?</span>}
-          {wa && <a className={paid ? "" : "kac-done-btn wa"} href={wa} target="_blank" rel="noopener">WhatsApp us</a>}
-          <a className={paid ? "" : "kac-done-btn"} href={`mailto:${SUPPORT_EMAIL}${code ? `?subject=${encodeURIComponent("Booking " + code)}` : ""}`}>Email us</a>
-        </div>
-        {!paid && reason && demo && <p className="kac-done-tech">Technical info: {reason}</p>}
       </div>
     </main>
   );

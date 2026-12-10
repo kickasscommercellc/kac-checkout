@@ -1,0 +1,35 @@
+/* Bevestigingspagina in de stijl van de widget (ontwerp 1A / 2A / 3B / 4D) */
+.kac.kv2{--brand:#3153be;--brand-soft:#ecf0fc;--ink:#1f2937;--text:#374151;--muted:#6b7280;--line:#e3e7ef;--green:#2f7a52;--green-soft:#e6f4ec;
+  background:#f5f7fb;min-height:100vh;padding:32px 16px 48px;font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--ink)}
+.kv2-page{max-width:520px;margin:0 auto;display:grid;gap:16px}
+.kv2-card{background:#fff;border-radius:20px;padding:30px 26px 22px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 28px rgba(20,30,60,.07)}
+.kv2-head{text-align:center}
+.kv2-ic{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;margin:0 auto 14px}
+.kv2-ic.ok{background:var(--green);color:#fff}
+.kv2-ic.bad{background:#fdecec;color:#b42318}
+.kv2-ic.wait{background:#fff7e0;color:#7a5a00}
+.kv2-ic.info{background:var(--brand-soft);color:var(--brand)}
+.kv2-head h1{margin:0 0 6px;font-size:26px;line-height:1.2}
+.kv2-head p{margin:0 auto;max-width:400px;color:var(--muted);font-size:15.5px;line-height:1.55}
+.kv2-alert{margin-top:18px;background:#fff7e0;color:#7a5a00;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.5}
+.kv2-alert b{display:block}
+.kv2-box{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:16px}
+.kv2-title{font-weight:700;font-size:16px;margin-bottom:3px}
+.kv2-meta{color:var(--muted);font-size:14px;line-height:1.5}
+.kv2-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:15px}
+.kv2-row+.kv2-row{border-top:1px dashed var(--line)}
+.kv2-row span{color:var(--muted)}
+.kv2-stmt{margin-top:6px;font-size:12.5px;color:var(--muted)}
+.kv2-acts{display:grid;gap:8px;margin-top:16px}
+.kv2-act{border:1px solid var(--line);border-radius:14px;padding:12px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13.5px;font-weight:700;color:var(--ink);text-decoration:none;background:#fff}
+.kv2-act svg{color:var(--brand)}
+.kv2-act:hover{border-color:var(--brand)}
+.kv2-act.main{background:var(--brand);border-color:var(--brand);color:#fff}.kv2-act.main svg{color:#fff}
+.kv2-btn{display:block;text-align:center;border-radius:999px;padding:14px 16px;font-weight:700;font-size:15.5px;margin-top:12px;text-decoration:none;border:1.5px solid var(--line);color:var(--ink);background:#fff}
+.kv2-btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.kv2-btn:hover{filter:brightness(1.05)}
+.kv2-help{text-align:center;margin-top:16px;font-size:13.5px;color:var(--muted)}
+.kv2-help a{color:var(--brand);font-weight:600;text-decoration:underline}
+.kv2-tech{text-align:center;color:#9aa6b1;font-size:12px}
+.kv2 .kac-up{margin-top:4px}
+@media (max-width:480px){.kac.kv2{padding:18px 12px 32px}.kv2-card{padding:24px 18px 18px}.kv2-head h1{font-size:23px}}

@@ -13,13 +13,14 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   let reason = "";
   let docs = "";
+  let pm = ""; // betaalmethode (merk) voor de bevestigingspagina
   const token = url.searchParams.get("order") ?? "";
   // Partnerpagina waar de klant vandaan kwam (alleen http(s)), voor de knop terug op de bevestigingspagina.
   const backRaw = url.searchParams.get("back") ?? "";
   const back = /^https?:\/\//.test(backRaw) ? backRaw.slice(0, 500) : "";
   const done = (status: string, code?: string) =>
     NextResponse.redirect(
-      `${baseUrl(req)}/checkout/done?status=${status}${code ? `&code=${encodeURIComponent(code)}` : ""}${token ? `&t=${encodeURIComponent(token)}` : ""}${docs ? `&docs=${encodeURIComponent(docs)}` : ""}${reason && !["success", "review"].includes(status) ? `&reason=${encodeURIComponent(reason)}` : ""}${back ? `&back=${encodeURIComponent(back)}` : ""}`,
+      `${baseUrl(req)}/checkout/done?status=${status}${code ? `&code=${encodeURIComponent(code)}` : ""}${token ? `&t=${encodeURIComponent(token)}` : ""}${docs ? `&docs=${encodeURIComponent(docs)}` : ""}${reason && !["success", "review"].includes(status) ? `&reason=${encodeURIComponent(reason)}` : ""}${back ? `&back=${encodeURIComponent(back)}` : ""}${pm ? `&pm=${encodeURIComponent(pm)}` : ""}`,
     );
 
   let order;
@@ -33,6 +34,7 @@ export async function GET(req: Request) {
 
   const payment = await getPaymentStatus(checkoutId);
   const outcome = classifyResultCode(payment?.result?.code ?? "");
+  pm = String(payment?.paymentBrand ?? "").replace(/[^\w]/g, "").slice(0, 20);
   const paramErrors = Array.isArray(payment?.result?.parameterErrors)
     ? " [" + payment.result.parameterErrors.map((e: any) => `${e.name}: ${e.message}`).join("; ") + "]"
     : "";

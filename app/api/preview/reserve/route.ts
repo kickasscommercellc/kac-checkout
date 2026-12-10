@@ -56,7 +56,7 @@ export async function POST(req: Request) {
     const order = encodeOrder({
       confirmationCode: r.confirmationCode, amount: charge, bokunAmount: r.total, currency: r.currency, provider: "axcess",
       vendor: process.env.VENDOR_ID || "", expiresAt: Date.now() + 28 * 60 * 1000,
-      d: { activityId: String(id), title: p.title, date, startTime: slot.time, pax: Object.values(qty).reduce((a, n) => a + n, 0), email, firstname: first, surname: last, country: cc, phone },
+      d: { activityId: String(id), title: p.title, date, startTime: slot.time, pax: Object.values(qty).reduce((a, n) => a + n, 0), meeting: p.meeting ? { name: p.meeting.name, address: p.meeting.address, lat: p.meeting.lat, lng: p.meeting.lng } : null, email, firstname: first, surname: last, country: cc, phone },
     });
     return NextResponse.json({ ok: true, order, ref: r.confirmationCode, total: charge, currency: r.currency });
   } catch (err) {
