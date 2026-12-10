@@ -440,3 +440,6 @@
 .ck-aci-card .wpwl-group-submit{margin:4px 0 0!important}
 .ck-aci-card .wpwl-control,.ck-aci-card .wpwl-control-iframe{width:100%!important}
 @media(max-width:380px){.ck-aci-card .wpwl-group-expiry,.ck-aci-card .wpwl-group-cvv{width:100%!important;display:block!important;margin-right:0!important}}
+.ck-aci-in{margin:-4px 0 12px}
+.ck-aci-in:not(.ck-aci-card){padding:4px 2px 0}
+.ck-aci-load{font-size:14px;color:var(--muted);padding:10px 2px}

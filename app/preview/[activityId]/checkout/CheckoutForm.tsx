@@ -195,7 +195,7 @@ export default function CheckoutForm(props: {
       const ret = location.pathname + location.search.replace(/[?&]payfail=1/, "").replace(/^&/, "?");
       const r = await fetch("/api/preview/pay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order, method: m, back, ret }) }).then((x) => x.json());
       if (!r.ok) { setMsg(r.error === "expired" ? "Your hold has ended. Please reserve again." : "We couldn't start the payment. Please try again."); setPayBusy(false); return; }
-      payingRef.current = true;
+      // payingRef pas zetten als de klant echt op betalen klikt (zie listener hieronder), zodat weggaan zonder betalen de plek vrijgeeft.
       // Ingevulde gegevens bewaren voor als de betaling mislukt en de klant hier terugkomt.
       try { sessionStorage.setItem("kac-ck", JSON.stringify({ path: location.pathname, c, ans, xq, promo, m, res: resRef.current, holdUntil: holdUntilRef.current })); } catch { /* */ }
       setPayFail(false);
@@ -203,8 +203,20 @@ export default function CheckoutForm(props: {
     } catch { setMsg("We couldn't start the payment. Please try again."); }
     setPayBusy(false);
   };
-  // Andere betaalmethode gekozen: betaalformulier opnieuw opbouwen.
+  // Andere betaalmethode gekozen: betaalformulier opnieuw opbouwen en direct onder de gekozen optie tonen.
   useEffect(() => { setPayW(null); payingRef.current = false; }, [m]);
+  // Klant start de betaling in het betaalformulier (knop of submit): plek niet vrijgeven bij het verlaten van de pagina.
+  useEffect(() => {
+    const mark = (e: Event) => { const el = e.target as HTMLElement; if (e.type === "submit" ? el?.closest?.(".ck-aci") : el?.closest?.(".ck-aci button, .ck-aci [role=button], .ck-aci input[type=submit]")) payingRef.current = true; };
+    document.addEventListener("submit", mark, true); document.addEventListener("click", mark, true);
+    return () => { document.removeEventListener("submit", mark, true); document.removeEventListener("click", mark, true); };
+  }, []);
+  useEffect(() => {
+    if (!props.live || open !== "pay" || !res || payFail || expired || payW || payBusy || resState === "busy") return;
+    const t = window.setTimeout(() => pay(m), 250);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line
+  }, [m, open, res, payFail, expired, payW]);
   useEffect(() => {
     if (!payW) return;
     const w = window as any;
@@ -387,16 +399,21 @@ export default function CheckoutForm(props: {
                   <span className="r" /><span>{t} {s && <small>{s}</small>}</span>
                   {k === "card" && <span className="ck-pm-logos">{LOGOS.card.map((l) => <img key={l} src={`/preview/logos/${l}`} alt="" />)}</span>}
                 </div>
-                {payW && payW.method === k && k === "card" && (
-                  <div className="ck-aci ck-aci-card">
-                    {payW.mode === "test" && <div className="ck-testmode">TEST MODE — use a test card, no real money</div>}
-                    <form action={payW.shopperResultUrl} className="paymentWidgets" data-brands={payW.brands}></form>
+                {m === k && props.live && (payBusy || (payW && payW.method === k)) && (
+                  <div className={"ck-aci ck-aci-in" + (k === "card" ? " ck-aci-card" : "")}>
+                    {payBusy && !payW && <div className="ck-aci-load">Loading secure payment…</div>}
+                    {payW && payW.method === k && <>
+                      {payW.mode === "test" && <div className="ck-testmode">TEST MODE — use a test card, no real money</div>}
+                      {k === "ideal" && <p className="ck-aci-note">You&apos;ll approve the payment in your banking app and come straight back here. Charged in EUR.</p>}
+                      {(k === "applepay" || k === "googlepay") && <p className="ck-aci-note">Pay in one tap. Charged in EUR.</p>}
+                      <form action={payW.shopperResultUrl} className="paymentWidgets" data-brands={payW.brands} target={typeof window !== "undefined" && window.top !== window && k !== "card" ? "_top" : undefined}></form>
+                    </>}
                   </div>
                 )}
                 </Fragment>
               ))}
               {!payFail && <p className="ck-consent">By clicking Pay, you accept the <button type="button" onClick={() => setLegal("terms")}>terms and conditions</button> and <button type="button" onClick={() => setPolicy(true)}>cancellation policy</button>.</p>}
-              {payW && payW.method === "card" ? null : payW ? (
+              {props.live && !payFail && (payW || payBusy) ? null : payW ? (
                 <div className="ck-aci">
                   {payW.mode === "test" && <div className="ck-testmode">TEST MODE — use a test card, no real money</div>}
                   {payW.method === "ideal" && <p className="ck-aci-note">You&apos;ll approve the payment in your banking app and come straight back here. Charged in EUR.</p>}
