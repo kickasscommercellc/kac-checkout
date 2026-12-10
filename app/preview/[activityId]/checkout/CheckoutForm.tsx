@@ -4,6 +4,7 @@ import { isValidPhoneNumber } from "libphonenumber-js";
 import type { PreviewQuestion } from "../../../../lib/preview";
 import { LEGAL } from "../../../../lib/legal";
 
+const LOGOS: Record<string, string[]> = { ideal: ["svg/ideal-wero.svg"], card: ["svg/visa.svg", "svg/mastercard.svg"], applepay: ["svg/apple-pay.svg"], googlepay: ["svg/google-pay.svg"] };
 const METHODS: [string, string, string?][] = [
   ["ideal", "iDEAL | Wero"],
   ["card", "Credit / debit card", "(Visa, Mastercard, Maestro, Discover, Diners)"],
@@ -62,7 +63,12 @@ export default function CheckoutForm(props: {
   const [c, setC] = useState({ first: "", last: "", email: "", cc: props.defaultCountry, phone: "", news: true });
   const [xq, setXq] = useState<Record<number, number>>({});
   const [ans, setAns] = useState<Record<string, string>>({});
-  const [m, setM] = useState("ideal");
+  const [mSel, setM] = useState("ideal");
+  const m = mSel;
+  // Mislukte betaling: terug in de checkout met de plek nog vast.
+  const [payFail, setPayFail] = useState(false);
+  const [holdSecs, setHoldSecs] = useState<number | undefined>(undefined);
+  const [holdUntil, setHoldUntil] = useState(0);
   const [msg, setMsg] = useState("");
   const [policy, setPolicy] = useState(false);
   const [legal, setLegal] = useState<null | "terms" | "privacy">(null);
@@ -75,11 +81,29 @@ export default function CheckoutForm(props: {
   const resRef = useRef<typeof res>(null);
   // Klant gaat naar de betaalpagina (iDEAL, 3DS): plek dan NIET vrijgeven bij het verlaten van de pagina.
   const payingRef = useRef(false);
+  const holdUntilRef = useRef(0);
   useEffect(() => { resRef.current = res; }, [res]);
   const release = (r: { order: string } | null, timeout = false) => {
     if (!r) return;
     fetch("/api/preview/release", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order: r.order, timeout }), keepalive: true }).catch(() => {});
   };
+  // Terug na een mislukte betaling (?payfail=1): ingevulde gegevens en de lopende reservering herstellen.
+  useEffect(() => {
+    if (!props.live || !/[?&]payfail=1/.test(location.search)) return;
+    try {
+      const sv = JSON.parse(sessionStorage.getItem("kac-ck") || "null");
+      history.replaceState(null, "", location.pathname + location.search.replace(/[?&]payfail=1/, "").replace(/^&/, "?"));
+      if (!sv || sv.path !== location.pathname || !sv.res || !(sv.holdUntil > Date.now() + 5000)) return;
+      setC(sv.c); setAns(sv.ans || {}); setXq(sv.xq || {}); if (sv.promo) setPromo(sv.promo); setM(sv.m || "ideal");
+      resRef.current = sv.res; setRes(sv.res);
+      holdUntilRef.current = sv.holdUntil; setHoldUntil(sv.holdUntil);
+      setHoldSecs(Math.round((sv.holdUntil - Date.now()) / 1000)); setRun((x) => x + 1);
+      setDone(Object.fromEntries(steps.filter((x) => x !== "pay").map((x) => [x, true])));
+      setOpen("pay"); setPayFail(true);
+      setTimeout(() => document.getElementById("ck-pay")?.scrollIntoView({ block: "start" }), 100);
+    } catch { /* */ }
+    // eslint-disable-next-line
+  }, []);
   // Pagina dicht of weg: plek direct vrijgeven.
   useEffect(() => {
     const bye = () => { const r = resRef.current; if (r && !payingRef.current) navigator.sendBeacon?.("/api/preview/release", new Blob([JSON.stringify({ order: r.order })], { type: "application/json" })); };
@@ -99,7 +123,7 @@ export default function CheckoutForm(props: {
           extras: xLines.map((l) => ({ id: l.id, n: optional.find((e) => e.id === l.id)?.perPerson ? 1 : l.n })),
         }),
       }).then((x) => x.json());
-      if (r.ok) { const nr = { order: r.order, ref: r.ref, total: r.total, currency: r.currency || "USD" }; resRef.current = nr; setRes(nr); setPayW(null); setResState(""); setExpired(false); setRun((x) => x + 1); return true; }
+      if (r.ok) { const nr = { order: r.order, ref: r.ref, total: r.total, currency: r.currency || "USD" }; resRef.current = nr; setRes(nr); holdUntilRef.current = Date.now() + (props.holdSeconds || 900) * 1000; setHoldUntil(holdUntilRef.current); setHoldSecs(undefined); setPayFail(false); setPayW(null); setResState(""); setExpired(false); setRun((x) => x + 1); return true; }
       resRef.current = null; setRes(null); setResState(r.error === "unavailable" ? "unavailable" : "failed"); return false;
     } catch { setRes(null); setResState("failed"); return false; }
   };
@@ -108,7 +132,7 @@ export default function CheckoutForm(props: {
     setBusy(true); await new Promise((r) => setTimeout(r, 600)); setBusy(false); setExpired(false); setRun((x) => x + 1);
   };
   const onHoldEnd = () => { if (props.live && res) { release(res, true); setRes(null); } setExpired(true); };
-  const edit = (step: string) => { if (res) { release(res); setRes(null); } setResState(""); setOpen(step); };
+  const edit = (step: string) => { setPayFail(false); if (res) { release(res); setRes(null); } setResState(""); setOpen(step); };
   const [promoOpen, setPromoOpen] = useState(false);
   const [code, setCode] = useState("");
   const [promo, setPromo] = useState<{ code: string; discount: number } | null>(null);
@@ -143,7 +167,8 @@ export default function CheckoutForm(props: {
   // Stap 5: betaling bij AxcessMS klaarzetten. iDEAL en wallets in EUR, kaart in USD: zo nodig eerst in die valuta opnieuw reserveren.
   const [payW, setPayW] = useState<null | { scriptUrl: string; brands: string; shopperResultUrl: string; entityId?: string; mode: string; method: string }>(null);
   const [payBusy, setPayBusy] = useState(false);
-  const pay = async () => {
+  const pay = async (pm?: string) => {
+    const m = pm || mSel;
     if (expired) return;
     if (!props.live) { setMsg("This is a preview: no payment is taken and nothing is booked."); return; }
     if (!res) return;
@@ -156,9 +181,13 @@ export default function CheckoutForm(props: {
         order = resRef.current?.order || order;
       }
       const back = (() => { try { return new URLSearchParams(location.search).get("pu") || (window.top !== window ? document.referrer : location.href); } catch { return ""; } })();
-      const r = await fetch("/api/preview/pay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order, method: m, back }) }).then((x) => x.json());
+      const ret = location.pathname + location.search.replace(/[?&]payfail=1/, "").replace(/^&/, "?");
+      const r = await fetch("/api/preview/pay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order, method: m, back, ret }) }).then((x) => x.json());
       if (!r.ok) { setMsg(r.error === "expired" ? "Your hold has ended. Please reserve again." : "We couldn't start the payment. Please try again."); setPayBusy(false); return; }
       payingRef.current = true;
+      // Ingevulde gegevens bewaren voor als de betaling mislukt en de klant hier terugkomt.
+      try { sessionStorage.setItem("kac-ck", JSON.stringify({ path: location.pathname, c, ans, xq, promo, m, res: resRef.current, holdUntil: holdUntilRef.current })); } catch { /* */ }
+      setPayFail(false);
       setPayW({ ...r, method: m });
     } catch { setMsg("We couldn't start the payment. Please try again."); }
     setPayBusy(false);
@@ -324,7 +353,13 @@ export default function CheckoutForm(props: {
               {props.live && resState === "busy" && !res && <div className="ck-msg">Holding your spot…</div>}
               {props.live && resState === "unavailable" && <div className="ck-msg err">Sorry, this time is no longer available. {props.backHref ? <a href={props.backHref}>Choose another time</a> : "Please choose another time."}</div>}
               {props.live && resState === "failed" && <div className="ck-msg err">We couldn&apos;t hold your spot. <button type="button" className="ck-lnk" onClick={() => reserve()}>Try again</button></div>}
-              {METHODS.map(([k, t, s]) => (
+              {payFail && !payW && (
+                <>
+                  <div className="ck-fail"><span className="ck-fail-x">✕</span><div><b>Your payment was declined</b>No money was charged. Please try again or use another method.</div></div>
+                  <div className="ck-still"><span><span className="ck-still-ok">✓</span>Your spot is still reserved</span><b><Countdown until={holdUntil} /></b></div>
+                </>
+              )}
+              {!payFail && METHODS.map(([k, t, s]) => (
                 <div key={k} className={"ck-pm" + (m === k ? " on" : "")} onClick={() => setM(k)} role="radio" aria-checked={m === k}>
                   <span className="r" /><span>{t} {s && <small>{s}</small>}</span>
                 </div>
@@ -333,20 +368,34 @@ export default function CheckoutForm(props: {
               {payW ? (
                 <div className="ck-aci">
                   {payW.mode === "test" && <div className="ck-testmode">TEST MODE — use a test card, no real money</div>}
+                  {payW.method === "ideal" && <p className="ck-aci-note">You&apos;ll approve the payment in your banking app and come straight back here. Charged in EUR.</p>}
+                  {(payW.method === "applepay" || payW.method === "googlepay") && <p className="ck-aci-note">Pay in one tap. Charged in EUR.</p>}
                   <form action={payW.shopperResultUrl} className="paymentWidgets" data-brands={payW.brands} target={typeof window !== "undefined" && window.top !== window && payW.method !== "card" ? "_top" : undefined}></form>
                 </div>
               ) : (
-              <button className="ck-pay" onClick={pay} disabled={payBusy || (props.live && (!res || resState === "busy"))}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="4.5" y="10" width="15" height="11" rx="2.5" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /><circle cx="12" cy="15.5" r="1.3" /></svg>{payBusy ? "Starting payment…" : `Pay ${fmt(shown)}`}</button>
+              <>
+              <button className="ck-pay" onClick={() => pay()} disabled={payBusy || (props.live && (!res || resState === "busy"))}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="4.5" y="10" width="15" height="11" rx="2.5" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /><circle cx="12" cy="15.5" r="1.3" /></svg>{payBusy ? "Starting payment…" : `${payFail ? "Try again" : "Pay"} ${payFail ? "· " : ""}${fmt(shown)}`}</button>
+              {payFail && (
+                <div className="ck-other">
+                  <b>Or choose another method</b>
+                  <div>{METHODS.filter(([k]) => k !== m).map(([k, t]) => (
+                    <button key={k} type="button" disabled={payBusy} aria-label={t} title={t} onClick={() => { setM(k); pay(k); }}>
+                      {(LOGOS[k] || []).map((l) => <img key={l} src={`/preview/logos/${l}`} alt="" />)}
+                    </button>
+                  ))}</div>
+                </div>
+              )}
+              </>
               )}
               <p className="ck-secure">Payments are secure and encrypted</p>
-              {msg && <div className="ck-msg">{msg}</div>}
+              {msg && <div className={"ck-msg" + (/couldn|ended|went wrong/i.test(msg) ? " err" : "")}>{msg}</div>}
             </div>
           )}
         </div>
       </div>
 
       <aside className="ck-sum">
-        {(!props.live || res || expired) && <Hold seconds={props.holdSeconds} run={run} onEnd={onHoldEnd} />}
+        {(!props.live || res || expired) && <div style={payFail && !payW ? { display: "none" } : undefined}><Hold seconds={holdSecs ?? props.holdSeconds} run={run} onEnd={onHoldEnd} /></div>}
         <div className="ck-sb">
           <div className="ck-prod">{props.photo && <img src={props.photo} alt="" />}<b>{props.title}</b></div>
           {props.whenText && <div className="ck-li"><Ic d={CAL} />{props.whenText}</div>}
@@ -422,4 +471,12 @@ export function Hold({ seconds = 900, run = 0, onEnd }: { seconds?: number; run?
   }, [seconds, run]);
   useEffect(() => { if (left === 0) onEnd?.(); /* eslint-disable-next-line */ }, [left]);
   return <div className={"ck-hold" + (left === 0 ? " end" : left <= 60 ? " low" : "")}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{verticalAlign:"-3px",marginRight:6}}><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M9 2h6" /></svg>{left === 0 ? "Your hold has ended" : <>Holding your spot for <b>{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</b></>}</div>;
+}
+
+/** Resterende tijd tot een tijdstip, als m:ss. */
+export function Countdown({ until }: { until: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const left = Math.max(0, Math.round((until - now) / 1000));
+  return <>{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</>;
 }

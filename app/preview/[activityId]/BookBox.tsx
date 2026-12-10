@@ -5,7 +5,7 @@ type Slot = { date: string; time: string; available: number; prices: Record<numb
 type Cat = { id: number; title: string; isDefault: boolean };
 
 const money = (n: number) => "$" + n.toFixed(2);
-const PAYS = ["ideal", "visa", "mastercard", "maestro", "discover", "diners", "applepay", "googlepay"];
+const PAYS = ["ideal-wero", "visa", "mastercard", "maestro", "discover", "diners", "apple-pay", "google-pay"];
 
 const Ico = ({ d }: { d: string }) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
 const Chev = () => <svg className="chev" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M5 8h14l-7 8z" /></svg>;
@@ -155,7 +155,7 @@ export default function BookBox(props: { id: number; title: string; photo: strin
       </div>
 
       {href ? <a className="pv-book" href={props.embed ? href.replace("/preview/", "/embed/") : href} onClick={props.embed ? (e) => { e.preventDefault(); openCheckout(href.replace("/preview/", "/embed/")); } : undefined}>{label}</a> : <button className="pv-book off" disabled>{label}</button>}
-      <div className="pv-pays">{PAYS.map((p) => <span key={p}><img src={`/preview/logos/${p}.${p === "discover" || p === "diners" ? "svg" : "png"}`} alt={p} style={{ height: 18, maxWidth: "90%", objectFit: "contain" }} /></span>)}</div>
+      <div className="pv-pays">{PAYS.map((p) => <span key={p}><img src={`/preview/logos/svg/${p}.svg`} alt={p.replace("-", " ")} style={{ height: p === "google-pay" ? 26 : 18, maxWidth: "90%", objectFit: "contain" }} /></span>)}</div>
     </aside>
   );
 }

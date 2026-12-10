@@ -43,6 +43,11 @@ export async function GET(req: Request) {
 
   if (outcome === "pending") return done("pending", order.confirmationCode); // webhook rondt dit later af (fase d)
   if (outcome === "failed") {
+    // Terug naar de checkout met de plek nog vast (klant probeert opnieuw of kiest een andere methode).
+    const ret = url.searchParams.get("ret") ?? "";
+    if (/^\/(preview|embed)\/\d+\/checkout(\?|$)/.test(ret) && Date.now() < order.expiresAt - 60_000) {
+      return NextResponse.redirect(`${baseUrl(req)}${ret}${ret.includes("?") ? "&" : "?"}payfail=1`);
+    }
     await abortReserved(order.confirmationCode).catch(() => {});
     return done("failed");
   }

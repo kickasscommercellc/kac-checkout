@@ -391,7 +391,35 @@
 .ck-aci .wpwl-label{font-size:14px;font-weight:600;color:var(--ink)}
 .ck-aci .wpwl-control{border:1px solid #d6dbe3;border-radius:10px;height:46px;font:inherit;font-size:15px}
 .ck-aci .wpwl-button-pay{width:100%!important;height:auto!important;margin:8px 0 0!important;padding:15px 20px!important;border:0!important;border-radius:999px!important;background:var(--brand)!important;color:#fff!important;font:600 17px inherit!important;font-family:inherit!important;float:none!important}
-.ck-aci [class*="wpwl-form-onlineTransfer-IDEAL"] .wpwl-group-button{width:100%!important;margin:0!important}
-.ck-aci [class*="wpwl-form-onlineTransfer-IDEAL"] .wpwl-button-brand{width:100%!important;height:auto!important;margin:4px 0 0!important;padding:15px 20px!important;border:0!important;border-radius:999px!important;background:var(--brand)!important;display:flex!important;align-items:center;justify-content:center;color:#fff!important;font-weight:600!important;font-size:17px!important}
-.ck-aci [class*="wpwl-form-onlineTransfer-IDEAL"] .wpwl-button-brand .wpwl-brand{display:none!important}
-.ck-aci [class*="wpwl-form-onlineTransfer-IDEAL"] .wpwl-button-brand::after{content:"Continue to iDEAL | Wero"}
+.ck-aci [class*="IDEAL"] .wpwl-group-button{width:100%!important;margin:0!important}
+.ck-aci [class*="IDEAL"] .wpwl-button-brand{width:100%!important;height:auto!important;margin:4px 0 0!important;padding:15px 20px!important;border:0!important;border-radius:999px!important;background:var(--brand)!important;display:flex!important;align-items:center;justify-content:center;color:#fff!important;font-weight:600!important;font-size:17px!important}
+.ck-aci [class*="IDEAL"] .wpwl-button-brand .wpwl-brand{display:none!important}
+.ck-aci [class*="IDEAL"] .wpwl-button-brand::after{content:"Continue to iDEAL | Wero"}
+
+/* 5B/5C/5D: betaalformulier in onze stijl */
+.ck-aci .wpwl-group{margin-bottom:10px}
+.ck-aci .wpwl-control:focus,.ck-aci .wpwl-control-iframe:focus{border-color:var(--brand)!important;outline:0}
+.ck-aci .wpwl-control-iframe{border:1px solid #d6dbe3!important;border-radius:10px!important;height:46px!important}
+.ck-aci .wpwl-wrapper-registration,.ck-aci .wpwl-hint{font-size:12.5px}
+.ck-aci .wpwl-hint{color:#b42318}
+.ck-aci .wpwl-has-error,.ck-aci .wpwl-control.wpwl-has-error{border-color:#b42318!important}
+.ck-aci [class*="IDEAL"] .wpwl-wrapper-brand,.ck-aci [class*="IDEAL"] .wpwl-brand-card,.ck-aci [class*="IDEAL"] .wpwl-brand{display:none!important}
+.ck-aci [class*="IDEAL"] .wpwl-button,.ck-aci [class*="IDEAL"] button{width:100%!important;height:auto!important;margin:4px 0 0!important;padding:15px 20px!important;border:0!important;border-radius:999px!important;background:#cc0066!important;color:#fff!important;font:700 16px Inter,system-ui,sans-serif!important;display:flex!important;align-items:center;justify-content:center;cursor:pointer;box-shadow:none!important}
+.ck-aci [class*="IDEAL"] .wpwl-button::after,.ck-aci [class*="IDEAL"] button::after{content:"Continue to iDEAL | Wero"}
+.ck-aci [class*="IDEAL"] .wpwl-button *,.ck-aci [class*="IDEAL"] button *{display:none!important}
+.ck-aci-note{font-size:13px;color:var(--muted);margin:0 0 8px}
+.ck-aci .wpwl-apple-pay-button,.ck-aci .gpay-button,.ck-aci .gpay-card-info-container{width:100%!important;min-height:50px!important;border-radius:999px!important}
+/* Mislukte betaling: rood ✕ + groen ✓ (plek nog vast) */
+.ck-fail{display:flex;gap:10px;background:#fdecec;color:#b42318;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.45}
+.ck-fail b{display:block;font-size:15px}
+.ck-fail-x{flex:none;width:22px;height:22px;border-radius:50%;background:#b42318;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800;margin-top:1px}
+.ck-still{display:flex;justify-content:space-between;align-items:center;background:#e6f4ec;color:#2f7a52;border-radius:10px;padding:9px 12px;margin:8px 0 4px;font-size:14px;font-weight:600}
+.ck-still>span{display:flex;align-items:center;gap:10px}
+.ck-still-ok{width:22px;height:22px;border-radius:50%;background:#2f7a52;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800}
+.ck-still b{font-variant-numeric:tabular-nums}
+.ck-other{margin-top:16px}.ck-other>b{display:block;font-size:14px;margin-bottom:10px}
+.ck-other>div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ck-other button{border:1.5px solid var(--line);border-radius:12px;height:44px;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px}
+.ck-other button img{height:26px;max-width:100%;object-fit:contain}
+.ck-other button:hover{border-color:var(--brand)}
+.ck-other button img[src*="google-pay"]{height:38px}

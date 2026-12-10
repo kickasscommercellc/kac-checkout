@@ -27,6 +27,8 @@ export async function POST(req: Request) {
       amount: order.amount, currency: order.currency, merchantTransactionId: order.confirmationCode, method,
       customer: { firstname: d.firstname || "", surname: d.surname || "", email: d.email || "", phone: d.phone, country: (d.country || "NL").toUpperCase(), ip },
     });
+    // Checkout-pagina om naar terug te keren als de betaling mislukt (alleen eigen paden).
+    const ret = typeof b.ret === "string" && /^\/(preview|embed)\/\d+\/checkout(\?|$)/.test(b.ret) ? b.ret.slice(0, 1500) : "";
     const back = typeof b.back === "string" && /^https?:\/\//.test(b.back) ? b.back.slice(0, 500) : "";
     return NextResponse.json({
       ok: true,
@@ -35,7 +37,7 @@ export async function POST(req: Request) {
       scriptUrl: widgetScriptUrl(checkoutId),
       entityId: method === "googlepay" ? env("AXCESS_ENTITY_ID") : undefined,
       brands: ({ card: "VISA MASTER DISCOVER DINERS", ideal: "IDEAL_VA", applepay: "APPLEPAY", googlepay: "GOOGLEPAY" } as Record<string, string>)[method],
-      shopperResultUrl: `${baseUrl(req)}/api/axcess/result?order=${encodeURIComponent(String(b.order))}${back ? `&back=${encodeURIComponent(back)}` : ""}`,
+      shopperResultUrl: `${baseUrl(req)}/api/axcess/result?order=${encodeURIComponent(String(b.order))}${back ? `&back=${encodeURIComponent(back)}` : ""}${ret ? `&ret=${encodeURIComponent(ret)}` : ""}`,
     });
   } catch (err) {
     console.error("preview pay", err);

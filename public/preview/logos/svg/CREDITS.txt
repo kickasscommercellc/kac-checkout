@@ -1,0 +1,1 @@
+Payment logos: datatrans/payment-logos (https://github.com/datatrans/payment-logos), CC BY-SA 4.0.
