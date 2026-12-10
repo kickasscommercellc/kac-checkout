@@ -5,6 +5,7 @@ import type { PreviewQuestion } from "../../../../lib/preview";
 import { LEGAL } from "../../../../lib/legal";
 
 const LOGOS: Record<string, string[]> = { ideal: ["svg/ideal-wero.svg"], card: ["svg/visa.svg", "svg/mastercard.svg"], applepay: ["svg/apple-pay.svg"], googlepay: ["svg/google-pay.svg"] };
+const LOCK_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3"/></svg>';
 const METHODS: [string, string, string?][] = [
   ["ideal", "iDEAL | Wero"],
   ["card", "Credit / debit card"],
@@ -231,7 +232,7 @@ export default function CheckoutForm(props: {
               (el as HTMLElement).style.display = "none";
               const id = (el as HTMLElement).id; if (id) document.querySelectorAll(`label[for="${id}"]`).forEach((l) => ((l as HTMLElement).style.display = "none"));
             }));
-            const btn = document.querySelector(".wpwl-button-pay"); if (btn) btn.textContent = `Pay ${fmt(shown)}`;
+            const btn = document.querySelector(".wpwl-button-pay"); if (btn) btn.innerHTML = LOCK_SVG + `<span>Pay ${fmt(shown)}</span>`;
             const lbl = (sel: string, txt: string) => document.querySelectorAll(sel).forEach((l) => ((l as HTMLElement).textContent = txt));
             lbl(".wpwl-group-cardNumber .wpwl-label", "Card number");
             lbl(".wpwl-group-cardHolder .wpwl-label", "Name on card");
@@ -243,7 +244,13 @@ export default function CheckoutForm(props: {
         }
       : payW.method === "googlepay"
       ? { style: "plain", locale: "en", googlePay: { gatewayMerchantId: payW.entityId, merchantName: "Kick Ass Commerce", allowedAuthMethods: ["PAN_ONLY", "CRYPTOGRAM_3DS"], allowedCardNetworks: ["VISA", "MASTERCARD", "DISCOVER"] } }
-      : { style: "plain", locale: "en" };
+      : {
+          style: "plain", locale: "en",
+          // iDEAL: zelfde knop als bij de kaart (blauw, slotje, "Pay €…").
+          onReady: () => document.querySelectorAll(".ck-aci button, .ck-aci .wpwl-button").forEach((b) => {
+            const el = b as HTMLElement; el.classList.add("ck-paybtn"); el.innerHTML = LOCK_SVG + `<span>Pay ${fmt(shown)}</span>`;
+          }),
+        };
     const wallet = payW.method === "googlepay" || payW.method === "applepay";
     // Google/Apple Pay weigert of start niet: zelfde foutmelding als bij een geweigerde betaling.
     if (wallet) w.wpwlOptions.onError = (e: any) => { if (!/cancel/i.test(String(e?.event || e?.message || ""))) walletFail(); };

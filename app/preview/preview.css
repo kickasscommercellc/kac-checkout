@@ -453,3 +453,16 @@
 .ck-aci-card .wpwl-group-billing{order:5}
 .ck-aci-card .wpwl-group-submit{order:6}
 .ck-aci-card .wpwl-form-card::before,.ck-aci-card .wpwl-form-card::after{display:none!important}
+/* Betaalknoppen: overal dezelfde blauwe knop met slotje (kaart, iDEAL, Try again) */
+.ck-aci .wpwl-button-pay,.ck-aci .ck-paybtn{display:flex!important;align-items:center;justify-content:center;gap:10px}
+.ck-aci [class*="IDEAL"] .ck-paybtn,.ck-aci .ck-paybtn{background:var(--brand)!important;color:#fff!important;font:600 17px Inter,system-ui,sans-serif!important;border-radius:999px!important;padding:15px 20px!important;width:100%!important;height:auto!important;border:0!important;box-shadow:none!important;cursor:pointer}
+.ck-aci .ck-paybtn::after{content:none!important}
+.ck-aci .ck-paybtn *,.ck-aci .wpwl-button-pay *{display:inline!important}
+.ck-aci .ck-paybtn svg,.ck-aci .wpwl-button-pay svg{display:block!important;flex:none}
+.ck-aci-in .ck-aci-note{text-align:center}
+/* Computer: compacte knoppen, gecentreerd (telefoon: volle breedte) */
+@media (min-width:700px){
+  .ck-pay,.ck-aci .wpwl-button-pay,.ck-aci .ck-paybtn,.ck-aci .gpay-button,.ck-aci .gpay-card-info-container,.ck-aci .wpwl-apple-pay-button{width:320px!important;max-width:100%!important;margin-left:auto!important;margin-right:auto!important}
+  .ck-aci .wpwl-group-submit,.ck-aci [class*="IDEAL"] .wpwl-group-button{display:flex!important;justify-content:center}
+  .ck-aci .gpay-button-fill,.ck-aci [class*="GOOGLEPAY"] .wpwl-group-button,.ck-aci [class*="APPLEPAY"] .wpwl-group-button{display:flex!important;justify-content:center}
+}
