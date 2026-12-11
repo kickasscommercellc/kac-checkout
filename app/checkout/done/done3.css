@@ -43,3 +43,4 @@ details[open].kv3-meet .kv3-tog::after{content:"Hide map ▴"}
 .kv3-note{background:#fff4d6;color:#7a5a00;border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.5}
 .kv3-note b{display:block}
 .kv3-btn{display:block;text-align:center;border-radius:999px;padding:15px;font-weight:700;font-size:16px;background:var(--b);color:#fff;text-decoration:none}
+.kv3-auto{text-align:center;color:#6b7280;font-size:14px;margin:12px 0 0}

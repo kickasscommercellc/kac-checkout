@@ -5,6 +5,7 @@ import "./done3.css";
 import { headers } from "next/headers";
 import Upsell from "./Upsell";
 import MeetLink from "./MeetLink";
+import AutoCheck from "./AutoCheck";
 import { loadPreview } from "../../../lib/preview";
 import { placeFor } from "../../../lib/places";
 import { enabledMethods, STATEMENT_NAME } from "../../../lib/methods";
@@ -41,7 +42,7 @@ const DEMO = {
 const WHATSAPP = process.env.SUPPORT_WHATSAPP?.replace(/[^\d]/g, "") || "";
 const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || "info@kickasscommerce.com";
 
-export default async function Done({ searchParams }: { searchParams: Promise<{ status?: string; code?: string; reason?: string; t?: string; demo?: string; docs?: string; added?: string; addfail?: string; back?: string; pm?: string }> }) {
+export default async function Done({ searchParams }: { searchParams: Promise<{ status?: string; code?: string; reason?: string; t?: string; demo?: string; docs?: string; added?: string; addfail?: string; back?: string; pm?: string; cid?: string; n?: string; ret?: string }> }) {
   const sp = await searchParams;
   const demo = sp.demo === "1";
   const { status = "error", reason, t } = sp;
@@ -171,6 +172,11 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
   // In behandeling (ontwerp 1) en verlopen (wekker): zelfde opbouw als de bevestigingspagina, met gele box.
   if (m.tone === "wait" || status === "expired") {
     const exp = status === "expired";
+    // Pending: elke 35 s opnieuw de status opvragen, maximaal 10 keer (~6 min).
+    const tries = Number(sp.n ?? 0) || 0;
+    const recheck = status === "pending" && sp.cid && t && tries < 10
+      ? `/api/axcess/result?${new URLSearchParams({ id: sp.cid, order: t, n: String(tries + 1), ...(sp.ret ? { ret: sp.ret } : {}), ...(partner ? { back: partner } : {}) }).toString()}`
+      : "";
     return (
       <main className="kac kv3">
         <div className="kv3-page">
@@ -186,6 +192,7 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
           <div className="kv3-note">
             {exp ? <><b>Please book again</b>Nothing was charged. Pick your time again to continue.</> : <><b>Please don&apos;t book again</b>Your payment is being processed. We&apos;ll email your confirmation as soon as it&apos;s done.</>}
           </div>
+          {recheck && <AutoCheck href={recheck} />}
           {d && (
             <div className="kv3-card kv3-rows">
               <div className="kv3-row"><span>Experience</span><b>{d.title}</b></div>
