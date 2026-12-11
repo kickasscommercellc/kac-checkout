@@ -108,8 +108,8 @@ export interface BookingRequest {
 }
 
 /** Producten in het boekingskanaal van deze API-sleutel (voor de controlepagina). */
-export function searchActivities(page = 1, pageSize = 100) {
-  return bokunFetch<{ totalHits?: number; items?: any[] }>("POST", `/activity.json/search?currency=USD&lang=EN`, { page, pageSize });
+export function searchActivities(page = 1, pageSize = 100, lang = "EN") {
+  return bokunFetch<{ totalHits?: number; items?: any[] }>("POST", `/activity.json/search?currency=USD&lang=${encodeURIComponent(lang)}`, { page, pageSize });
 }
 
 export function getActivity(id: number) {
