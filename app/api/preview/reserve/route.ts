@@ -4,6 +4,7 @@ import { loadPreview, loadQuestions, previewAllowed, reservePreview, allIn } fro
 import { abortReserved } from "../../../../lib/bokun";
 import { encodeOrder, decodeOrder } from "../../../../lib/order";
 import { usdToEur } from "../../../../lib/fx";
+import { pickLang } from "../../../../lib/i18n";
 
 /**
  * Stap 4: plek in Bókun vasthouden zodra de klant naar "Payment" gaat.
@@ -29,6 +30,8 @@ export async function POST(req: Request) {
   try { if (isValidPhoneNumber(phoneRaw, cc as never)) phone = parsePhoneNumber(phoneRaw, cc as never).number; } catch { /* */ }
   if (!phone) return NextResponse.json({ ok: false, error: "phone" }, { status: 400 });
 
+  // Taal van de klant: Bókun-boeking (mails, tickets) in dezelfde taal.
+  const lang = pickLang(b.lang);
   try {
     const p = await loadPreview(id);
     const date = String(b.d || "");
@@ -49,7 +52,7 @@ export async function POST(req: Request) {
 
     // Bókun altijd in USD: dan geldt precies de prijs die in Bókun staat (Bókun's eigen EUR-prijzen kunnen afwijken).
     // iDEAL en wallets betalen in EUR: wij rekenen het all-in USD-bedrag om tegen de ECB-koers.
-    const r = await reservePreview({ id, rateId: p.rateId, date, startTimeId: slot.startTimeId, qty, extras, promoCode, contact: { first, last, email, phone }, answers, currency: "USD" });
+    const r = await reservePreview({ id, rateId: p.rateId, date, startTimeId: slot.startTimeId, qty, extras, promoCode, contact: { first, last, email, phone }, answers, currency: "USD", lang });
     // Klant betaalt all-in (Bókun-bedrag + fee); in Bókun wordt het Bókun-bedrag bevestigd (keuze A).
     // De checkout telt all-in per persoon op; scheelt dat een paar cent met all-in over het totaal, dan geldt het getoonde bedrag.
     const allin = allIn(r.total);

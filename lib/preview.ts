@@ -1,5 +1,6 @@
 // Data voor de preview-productpagina: haalt product + beschikbaarheid live uit Bókun en zet het om naar wat de pagina toont.
 import { getActivity, getAvailability, getCheckoutOptions, reserveForExternalPayment, abortReserved, type BookingRequest } from "./bokun";
+import { t as i18n, type Lang } from "./i18n";
 
 export const FEE_PERCENT = Number(process.env.FEE_PERCENT || "4.5");
 
@@ -66,11 +67,13 @@ export interface PreviewData {
   fromPrice: number | null;
 }
 
-export async function loadPreview(id: number): Promise<PreviewData> {
+export async function loadPreview(id: number, lang: Lang = "en"): Promise<PreviewData> {
+  const L = i18n(lang);
+  const BL = lang.toUpperCase();
   const ymd = (d: Date) => d.toISOString().slice(0, 10);
   const start = ymd(new Date(Date.now() + 864e5));
   const end = ymd(new Date(Date.now() + 180 * 864e5));
-  const [activity, avail] = await Promise.all([getActivity(id), getAvailability(id, start, end, "USD")]);
+  const [activity, avail] = await Promise.all([getActivity(id, BL), getAvailability(id, start, end, "USD", BL)]);
   const a = activity as any;
   const rateId = a.defaultRateId || a.rates?.[0]?.id;
   const rate = (a.rates || []).find((r: any) => r.id === rateId) || a.rates?.[0];
@@ -96,20 +99,20 @@ export async function loadPreview(id: number): Promise<PreviewData> {
   const freeCancelHours = cp?.policyType === "NON_REFUNDABLE" ? null : Number(cp?.simpleCutoffHours ?? cp?.cutoffHours ?? (rules.length ? rules[0].cutoffHours : 0)) || null;
 
   // Annuleringsregels in dezelfde bewoording als de Bókun-widget ("Refund if cancelled at least 1 day before the event").
-  const span = (h: number) => (h % 24 === 0 ? `${h / 24} day${h === 24 ? "" : "s"}` : `${h} hour${h === 1 ? "" : "s"}`);
+  const span = L.span;
   const pct = (r: any) => Number(r?.percentage ?? r?.charge ?? 100);
   const cancelLines: string[] = [];
-  if (cp?.policyType === "NON_REFUNDABLE") cancelLines.push("Non-refundable");
+  if (cp?.policyType === "NON_REFUNDABLE") cancelLines.push(L.nonRefundable);
   else if (rules.length) {
     rules.forEach((r: any, i: number) => {
       const h = Number(r.cutoffHours ?? 0);
       const refund = i === 0 ? 100 : 100 - pct(rules[i - 1]);
-      if (h > 0 && refund > 0) cancelLines.push(`${refund === 100 ? "Refund" : `${refund}% refund`} if cancelled at least ${span(h)} before the event`);
+      if (h > 0 && refund > 0) cancelLines.push(L.refundIfAtLeast(refund, span(h)));
     });
     const last = rules[rules.length - 1];
-    if (Number(last.cutoffHours ?? 0) <= 0 && pct(last) < 100) cancelLines.push(pct(last) === 0 ? "Refund if cancelled any time before the event" : `${100 - pct(last)}% refund if cancelled on the day of the event`);
-  } else if (freeCancelHours) cancelLines.push(`Refund if cancelled at least ${span(freeCancelHours)} before the event`);
-  if (!cancelLines.length) cancelLines.push(freeCancelHours ? `Refund if cancelled at least ${span(freeCancelHours)} before the event` : "Non-refundable");
+    if (Number(last.cutoffHours ?? 0) <= 0 && pct(last) < 100) cancelLines.push(pct(last) === 0 ? L.refundAnyTime : L.refundOnDay(100 - pct(last)));
+  } else if (freeCancelHours) cancelLines.push(L.refundIfAtLeast(100, span(freeCancelHours)));
+  if (!cancelLines.length) cancelLines.push(freeCancelHours ? L.refundIfAtLeast(100, span(freeCancelHours)) : L.nonRefundable);
   const cancelText = cancelLines.join(". ") + ".";
   const sp = a.startPoints?.[0];
   const adr = sp?.address;
@@ -159,13 +162,13 @@ export async function loadPreview(id: number): Promise<PreviewData> {
   const fill = process.env.PREVIEW_DEMO_FILL !== "0";
   const demo: string[] = [];
   const orDemo = <T,>(v: T, empty: boolean, key: string, example: T): T => (empty && fill ? (demo.push(key), example) : v);
-  const included = orDemo(listItems(a.included), !listItems(a.included).length, "included", ["Return boat trip", "Life jackets on board", "Choose your own return time"]);
-  const important = orDemo(listItems(a.attention), !listItems(a.attention).length, "important", ["There are no shops or facilities on Klein Bonaire", "Bring enough water, food and reef-safe sunscreen"]);
+  const included = orDemo(listItems(a.included), !listItems(a.included).length, "included", L.demoIncluded);
+  const important = orDemo(listItems(a.attention), !listItems(a.attention).length, "important", L.demoImportant);
   const maxPax = Number(a.maxPerBooking || a.maxParticipants || 0);
-  const groupSize = orDemo(maxPax ? `Up to ${maxPax} people per booking` : null, !maxPax, "groupSize", "Up to 20 people per booking");
+  const groupSize = orDemo(maxPax ? L.upToPeople(maxPax) : null, !maxPax, "groupSize", L.demoGroup);
   const minAge = Number(a.minAge || 0);
-  const ages = orDemo(minAge ? `Minimum age ${minAge}` : null, !minAge, "ages", "All ages welcome");
-  const comeBack = orDemo(null as string | null, true, "comeBack", "Return boats every hour until 16:45");
+  const ages = orDemo(minAge ? L.minAge(minAge) : null, !minAge, "ages", L.demoAges);
+  const comeBack = orDemo(null as string | null, true, "comeBack", L.demoComeBack);
 
   return {
     id,
@@ -203,14 +206,14 @@ export const PRIVACY_URL = process.env.PRIVACY_URL || "https://www.kickasscommer
  * Bron: Bókun checkout options voor dit tijdslot en deze deelnemers. Standaard contactvelden (naam, e-mail, telefoon) worden overgeslagen.
  */
 const STANDARD_FIELDS = new Set(["firstName", "lastName", "email", "phoneNumber"]);
-export async function loadQuestions(id: number, rateId: number | null, date: string, startTimeId: number | undefined, qty: Record<number, number>): Promise<PreviewQuestion[]> {
+export async function loadQuestions(id: number, rateId: number | null, date: string, startTimeId: number | undefined, qty: Record<number, number>, lang: Lang = "en"): Promise<PreviewQuestion[]> {
   if (!date) return [];
   const passengers = Object.entries(qty).flatMap(([cat, n]) => Array.from({ length: Number(n) || 0 }, () => ({ pricingCategoryId: Number(cat) })));
   try {
     const r: any = await getCheckoutOptions({
       mainContactDetails: [],
       activityBookings: [{ activityId: id, ...(rateId ? { rateId } : {}), ...(startTimeId ? { startTimeId } : {}), date, passengers }],
-    }, "USD");
+    }, "USD", lang.toUpperCase());
     const qs = r?.questions || {};
     const ab = (qs.activityBookings || [])[0] || {};
     const raw: any[] = [
@@ -296,6 +299,7 @@ export async function reservePreview(args: {
   contact: { first: string; last: string; email: string; phone: string };
   answers: { scope: "main" | "activity"; id: string; value: string }[];
   currency?: "USD" | "EUR";
+  lang?: Lang;
 }) {
   const { id, rateId, date, startTimeId, qty, extras, promoCode, contact, answers } = args;
   const currency = args.currency || "USD";
@@ -315,7 +319,7 @@ export async function reservePreview(args: {
     }],
     ...(promoCode ? { promoCode } : {}),
   };
-  const { confirmationCode, raw } = await reserveForExternalPayment(booking, 0, currency);
+  const { confirmationCode, raw } = await reserveForExternalPayment(booking, 0, currency, (args.lang || "en").toUpperCase());
   const b = raw?.booking ?? raw;
   const total = Number(b?.totalPrice);
   if (!Number.isFinite(total) || total < 0) {

@@ -112,28 +112,30 @@ export function searchActivities(page = 1, pageSize = 100, lang = "EN") {
   return bokunFetch<{ totalHits?: number; items?: any[] }>("POST", `/activity.json/search?currency=USD&lang=${encodeURIComponent(lang)}`, { page, pageSize });
 }
 
-export function getActivity(id: number) {
-  return bokunFetch<Record<string, unknown>>("GET", `/activity.json/${id}?currency=USD&lang=EN`);
+/** lang: taal van de teksten (EN, NL, DE); Bókun valt terug op de standaardtaal als iets niet vertaald is. */
+export function getActivity(id: number, lang = "EN") {
+  return bokunFetch<Record<string, unknown>>("GET", `/activity.json/${id}?currency=USD&lang=${encodeURIComponent(lang)}`);
 }
 
-export function getAvailability(id: number, start: string, end: string, currency = "USD") {
-  return bokunFetch<unknown[]>("GET", `/activity.json/${id}/availabilities?start=${start}&end=${end}&currency=${currency}&lang=EN`);
+export function getAvailability(id: number, start: string, end: string, currency = "USD", lang = "EN") {
+  return bokunFetch<unknown[]>("GET", `/activity.json/${id}/availabilities?start=${start}&end=${end}&currency=${currency}&lang=${encodeURIComponent(lang)}`);
 }
 
 /** Stap 0: welke checkout-opties/betaalmethodes zijn toegestaan + vragen die beantwoord moeten worden. */
-export function getCheckoutOptions(request: BookingRequest, currency: string) {
+export function getCheckoutOptions(request: BookingRequest, currency: string, lang = "EN") {
   return bokunFetch<Record<string, unknown>>(
     "POST",
-    `/checkout.json/options/booking-request?currency=${encodeURIComponent(currency)}`,
+    `/checkout.json/options/booking-request?currency=${encodeURIComponent(currency)}&lang=${encodeURIComponent(lang)}`,
     request,
   );
 }
 
 /** Stap 1: reserveren voor externe betaling. Houdt de plek max. 30 minuten vast. */
-export async function reserveForExternalPayment(request: BookingRequest, amount: number, currency: string) {
+export async function reserveForExternalPayment(request: BookingRequest, amount: number, currency: string, lang = "EN") {
+  // lang = taal van de boeking (Bókun: "language and locale"), voor de mails en tickets van Bókun.
   const res = await bokunFetch<Record<string, any>>(
     "POST",
-    `/checkout.json/submit?currency=${encodeURIComponent(currency)}`,
+    `/checkout.json/submit?currency=${encodeURIComponent(currency)}&lang=${encodeURIComponent(lang)}`,
     {
       checkoutOption: "CUSTOMER_FULL_PAYMENT",
       paymentMethod: "RESERVE_FOR_EXTERNAL_PAYMENT",

@@ -5,6 +5,7 @@ import Share from "./Share";
 import Clamp from "./Clamp";
 import { placeFor } from "../../../lib/places";
 import "./map.css";
+import { t as tr, type Lang } from "../../../lib/i18n";
 
 
 
@@ -32,15 +33,16 @@ function Bubbles({ score }: { score: number }) {
 }
 
 /** Productpagina (titel, foto's, details, boekblok). Gebruikt door /preview en door de widget (/embed). */
-export default async function Product({ id, layout = "b", embed = false, shareUrl, header }: { id: number; layout?: string; embed?: boolean; shareUrl?: string; header?: React.ReactNode }) {
+export default async function Product({ id, layout = "b", embed = false, shareUrl, header, lang = "en" }: { id: number; layout?: string; embed?: boolean; shareUrl?: string; header?: React.ReactNode; lang?: Lang }) {
+  const L = tr(lang);
   let p;
   try {
-    p = await loadPreview(id);
+    p = await loadPreview(id, lang);
   } catch (e) {
     console.error(e);
     return (
-      <div className="pv"><div className="pv-wrap"><h1>Preview not available</h1>
-        <p>This product could not be loaded from Bókun. Check that it is in the booking channel of the API key.</p></div></div>
+      <div className="pv"><div className="pv-wrap"><h1>{L.loadFailTitle}</h1>
+        <p>{L.loadFailText}</p></div></div>
     );
   }
   const lastBack = p.comeBack || p.important.find((s) => /last boat|return boat/i.test(s));
@@ -51,9 +53,9 @@ export default async function Product({ id, layout = "b", embed = false, shareUr
   const hourly = tset.length > 2 && tset.every((t, i) => i === 0 || mins(t) - mins(tset[i - 1]) === 60);
   const facts = [
     p.durationText && { i: I.clock, t: p.durationText },
-    tset.length > 1 && { i: I.boat, t: `${hourly ? "Every hour, " : "Departures "}${tset[0]} – ${tset[tset.length - 1]}` },
-    lastBack && { i: I.back, t: "Return when you like", k: p.comeBack ? "comeBack" : "" },
-    { i: I.ticket, t: "Instant confirmation" },
+    tset.length > 1 && { i: I.boat, t: (hourly ? L.everyHour : L.departures)(tset[0], tset[tset.length - 1]) },
+    lastBack && { i: I.back, t: L.returnWhenYouLike, k: p.comeBack ? "comeBack" : "" },
+    { i: I.ticket, t: L.instantConfirmation },
   ].filter(Boolean) as { i: React.ReactNode; t: string; k?: string }[];
   const maps = p.meeting?.lat ? `https://www.google.com/maps/search/?api=1&query=${p.meeting.lat},${p.meeting.lng}` : p.meeting?.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.meeting.address)}` : null;
   const important = p.important.filter((s) => s !== lastBack);
@@ -74,9 +76,9 @@ export default async function Product({ id, layout = "b", embed = false, shareUr
     <>
       <h1>{p.title}</h1>
       {p.rating && (
-        <div className="pv-rate"><em className="pv-ta">Tripadvisor</em><Bubbles score={p.rating.score} /><b>{p.rating.score.toFixed(1)}</b><span>({p.rating.count})</span><i className="pv-dot">·</i><Share title={p.title} url={shareUrl} /></div>
+        <div className="pv-rate"><em className="pv-ta">Tripadvisor</em><Bubbles score={p.rating.score} /><b>{p.rating.score.toFixed(1)}</b><span>({p.rating.count})</span><i className="pv-dot">·</i><Share title={p.title} url={shareUrl} lang={lang} /></div>
       )}
-      {!p.rating && <div className="pv-rate"><Share title={p.title} url={shareUrl} /></div>}
+      {!p.rating && <div className="pv-rate"><Share title={p.title} url={shareUrl} lang={lang} /></div>}
     </>
   );
   const rest = (
@@ -84,38 +86,38 @@ export default async function Product({ id, layout = "b", embed = false, shareUr
       {/* Rij met kernpunten (20 minutes / Come back / Instant confirmation) tijdelijk weg: Richard maakt hier iets nieuws voor. */}
       {p.meeting && (
         <details className="pv-sec" open>
-          <summary><h2>Meeting point</h2><Chev /></summary>
+          <summary><h2>{L.meetingPoint}</h2><Chev /></summary>
           <div className={"pv-meet" + (staticMap || embedMap ? " has-map" : "")}>
             <div className="txt">
               <span className="pin"><Svg d={I.pin} /></span>
-              <div><b>{p.meeting.name}</b>{p.meeting.address && <span>{p.meeting.address}</span>}{mapsLink && <a href={mapsLink} target="_blank" rel="noreferrer">Open in Google Maps ›</a>}</div>
+              <div><b>{p.meeting.name}</b>{p.meeting.address && <span>{p.meeting.address}</span>}{mapsLink && <a href={mapsLink} target="_blank" rel="noreferrer">{L.openInMaps}</a>}</div>
             </div>
-            {embedMap && <div className="map pv-gmap"><iframe src={embedMap} title={`Map of ${place!.q}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen /></div>}
-            {!embedMap && staticMap && maps && <a className="map" href={maps} target="_blank" rel="noreferrer" aria-label="Open in Google Maps"><img src={staticMap} alt={`Map of ${p.meeting.name}`} loading="lazy" /></a>}
+            {embedMap && <div className="map pv-gmap"><iframe src={embedMap} title={L.mapOf(place!.q)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen /></div>}
+            {!embedMap && staticMap && maps && <a className="map" href={maps} target="_blank" rel="noreferrer" aria-label={L.openInMaps.replace(" ›", "")}><img src={staticMap} alt={L.mapOf(p.meeting.name || "")} loading="lazy" /></a>}
           </div>
         </details>
       )}
       <details className="pv-sec" open>
-        <summary><h2>What&apos;s included</h2><Chev /></summary>
+        <summary><h2>{L.whatsIncluded}</h2><Chev /></summary>
         <Ex k="included" />
         {p.included.length ? <ul className="pv-ticks">{p.included.map((x) => <li key={x}><Svg d={I.check} />{x}</li>)}</ul> : null}
       </details>
       <details className="pv-sec">
-        <summary><h2>Additional info</h2><Chev /></summary>
+        <summary><h2>{L.additionalInfo}</h2><Chev /></summary>
         <ul className="pv-addl">
           {p.groupSize && <li>{p.groupSize}{p.demo.includes("groupSize") && <Ex k="groupSize" />}</li>}
-          {p.ages && <li>{p.ages}{child ? ` · ${child.title} at child price` : ""}{p.demo.includes("ages") && <Ex k="ages" />}</li>}
+          {p.ages && <li>{p.ages}{child ? L.atChildPrice(child.title) : ""}{p.demo.includes("ages") && <Ex k="ages" />}</li>}
           {p.bring.map((x) => <li key={x}>{x}</li>)}
           {important.map((x) => <li key={x}>{x}{p.demo.includes("important") && <Ex k="important" />}</li>)}
         </ul>
       </details>
       <details className="pv-sec pv-cxl">
-        <summary><h2>Cancellation policy</h2><Chev /></summary>
+        <summary><h2>{L.cancellationPolicy}</h2><Chev /></summary>
         <ul className="pv-cxl-list">{p.cancelLines.map((x) => <li key={x}>{x}</li>)}</ul>
       </details>
     </div>
   );
-  const box = <BookBox id={p.id} title={p.title} photo={p.photos[0]?.thumb || ""} categories={p.categories} slots={p.slots} fromPrice={p.fromPrice} freeCancelHours={p.freeCancelHours} fee={FEE_PERCENT} meeting={p.meeting?.name || ""} terms={TERMS_URL} privacy={PRIVACY_URL} cancelText={p.cancelText} embed={embed} />;
+  const box = <BookBox id={p.id} title={p.title} photo={p.photos[0]?.thumb || ""} categories={p.categories} slots={p.slots} fromPrice={p.fromPrice} freeCancelHours={p.freeCancelHours} fee={FEE_PERCENT} meeting={p.meeting?.name || ""} terms={TERMS_URL} privacy={PRIVACY_URL} cancelText={p.cancelText} embed={embed} lang={lang} />;
   const top = layout === "b" || layout === "c";
 
   return (
@@ -123,14 +125,14 @@ export default async function Product({ id, layout = "b", embed = false, shareUr
       {header}
       <div className="pv-wrap">
         {top && <div className="pv-title">{title}</div>}
-        {!top && <Gallery photos={p.photos} variant={layout === "d" ? "film" : "strip"} />}
+        {!top && <Gallery photos={p.photos} variant={layout === "d" ? "film" : "strip"} lang={lang} />}
         <div className="pv-cols">
           <div className="pv-info">
-            {top && <div className="pv-gal"><Gallery photos={p.photos} variant={layout === "b" ? "vertical" : "strip"} /></div>}
+            {top && <div className="pv-gal"><Gallery photos={p.photos} variant={layout === "b" ? "vertical" : "strip"} lang={lang} /></div>}
             <div className="pv-head">
               {!top && title}
               <div className="pv-facts">{facts.map((f) => <div key={f.t}><Svg d={f.i} />{f.t}{f.k && <Ex k={f.k} />}</div>)}</div>
-              <Clamp html={p.description} />
+              <Clamp html={p.description} lang={lang} />
             </div>
             {rest}
           </div>

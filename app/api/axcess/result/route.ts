@@ -18,6 +18,7 @@ export async function GET(req: Request) {
   // Partnerpagina waar de klant vandaan kwam (alleen http(s)), voor de knop terug op de bevestigingspagina.
   const backRaw = url.searchParams.get("back") ?? "";
   const back = /^https?:\/\//.test(backRaw) ? backRaw.slice(0, 500) : "";
+  const lang = ["nl", "de"].includes(url.searchParams.get("lang") || "") ? url.searchParams.get("lang")! : "";
   // Pending: laat de bevestigingspagina het later opnieuw proberen (cid = checkoutId, n = poging, ret = checkout).
   const tries = Math.min(Number(url.searchParams.get("n") ?? 0) || 0, 99);
   const retRaw = url.searchParams.get("ret") ?? "";
@@ -27,7 +28,7 @@ export async function GET(req: Request) {
       : "";
   const done = (status: string, code?: string) =>
     NextResponse.redirect(
-      `${baseUrl(req)}/checkout/done?status=${status}${poll(status)}${code ? `&code=${encodeURIComponent(code)}` : ""}${token ? `&t=${encodeURIComponent(token)}` : ""}${docs ? `&docs=${encodeURIComponent(docs)}` : ""}${reason && !["success", "review"].includes(status) ? `&reason=${encodeURIComponent(reason)}` : ""}${back ? `&back=${encodeURIComponent(back)}` : ""}${pm ? `&pm=${encodeURIComponent(pm)}` : ""}`,
+      `${baseUrl(req)}/checkout/done?status=${status}${poll(status)}${code ? `&code=${encodeURIComponent(code)}` : ""}${token ? `&t=${encodeURIComponent(token)}` : ""}${docs ? `&docs=${encodeURIComponent(docs)}` : ""}${reason && !["success", "review"].includes(status) ? `&reason=${encodeURIComponent(reason)}` : ""}${back ? `&back=${encodeURIComponent(back)}` : ""}${pm ? `&pm=${encodeURIComponent(pm)}` : ""}${lang ? `&lang=${lang}` : ""}`,
     );
 
   let order;

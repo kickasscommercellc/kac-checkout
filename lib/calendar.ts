@@ -1,3 +1,4 @@
+import { t, type Lang } from "./i18n";
 import type { Display } from "./order";
 
 /** Lokale tijd (Bonaire/Curaçao/SXM = UTC-4, geen zomertijd) → UTC-stempel voor agenda's. */
@@ -18,9 +19,9 @@ export function placeText(d: Display) {
   return [d.meeting?.name, d.meeting?.address].filter(Boolean).join(", ");
 }
 
-export function googleCalendarUrl(d: Display, code: string) {
+export function googleCalendarUrl(d: Display, code: string, lang: Lang = "en") {
   const { start, end } = eventTimes(d);
-  const p = new URLSearchParams({ action: "TEMPLATE", text: d.title, dates: `${start}/${end}`, details: `Booking reference: ${code}`, location: placeText(d) });
+  const p = new URLSearchParams({ action: "TEMPLATE", text: d.title, dates: `${start}/${end}`, details: `${t(lang).bookingReference}: ${code}`, location: placeText(d) });
   return `https://calendar.google.com/calendar/render?${p}`;
 }
 
@@ -33,12 +34,12 @@ export function directionsUrl(d: Display) {
 
 const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/[,;]/g, (c) => "\\" + c).replace(/\n/g, "\\n");
 
-export function icsFile(d: Display, code: string) {
+export function icsFile(d: Display, code: string, lang: Lang = "en") {
   const { start, end } = eventTimes(d);
   return [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Kick Ass Commerce//Checkout//EN", "BEGIN:VEVENT",
     `UID:${code}@kickasscommerce.com`, `DTSTAMP:${stamp(Date.now())}`, `DTSTART:${start}`, `DTEND:${end}`,
-    `SUMMARY:${esc(d.title)}`, `DESCRIPTION:${esc("Booking reference: " + code)}`, `LOCATION:${esc(placeText(d))}`,
+    `SUMMARY:${esc(d.title)}`, `DESCRIPTION:${esc(t(lang).bookingReference + ": " + code)}`, `LOCATION:${esc(placeText(d))}`,
     "END:VEVENT", "END:VCALENDAR",
   ].join("\r\n");
 }

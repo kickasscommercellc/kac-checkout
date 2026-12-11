@@ -6,6 +6,7 @@
  * Bestaande Bókun-code werkt ook: vervang alleen de <script>-regel, de div met class "bokunWidget" mag blijven staan.
  *   .../experience/<id>          → productweergave (foto's, titel, beschrijving + boekblok)
  *   .../experience-calendar/<id> → alleen het boekblok
+ * Taal (en/nl/de): data-lang="nl" op de div, anders de taal van de pagina (<html lang>), anders de browser.
  * "Book now" opent de checkout in een venster over de site; de bezoeker blijft op de site van de partner.
  */
 (function () {
@@ -25,9 +26,11 @@
     var mode = el.getAttribute("data-mode") || (m && m[1] === "experience" ? "experience" : "calendar");
     var ch = (src.match(/\/(?:online-sales|w)\/([0-9a-f-]{36})/i) || [])[1] || el.getAttribute("data-channel") || "";
     var id = "kac" + Math.random().toString(36).slice(2);
+    // Taal: data-lang, of ?lang= in de bestaande Bókun-code, of de taal van de partnersite (<html lang>).
+    var lang = (el.getAttribute("data-lang") || (src.match(/[?&]lang=([a-z]{2})/i) || [])[1] || document.documentElement.lang || "").slice(0, 2).toLowerCase();
     var f = document.createElement("iframe");
     f.src = BASE + "/embed/" + encodeURIComponent(activity) + "?mode=" + mode + "&fid=" + id +
-      "&pu=" + encodeURIComponent(location.href.split("#")[0]) + (ch ? "&ch=" + ch : "");
+      "&pu=" + encodeURIComponent(location.href.split("#")[0]) + (ch ? "&ch=" + ch : "") + (lang ? "&lang=" + lang : "");
     f.title = "Book online";
     f.setAttribute("allow", "payment; clipboard-write");
     f.setAttribute("data-kac-id", id);

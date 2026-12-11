@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { loadPreview, previewAllowed } from "../../../lib/preview";
 import Product from "./Product";
 import SiteHeader from "./SiteHeader";
+import { headers } from "next/headers";
+import { pickLang } from "../../../lib/i18n";
 
 export const dynamic = "force-dynamic";
 const baseMeta = { title: "Preview", robots: { index: false, follow: false } };
@@ -34,8 +36,9 @@ export default async function Preview({ params, searchParams }: { params: Promis
   const sp = await searchParams;
   const layout = ["a", "c", "d"].includes(sp.layout) ? sp.layout : "b";
   if (!previewAllowed(id)) notFound();
+  const lang = pickLang(sp.lang, (await headers()).get("accept-language"));
   return (
-    <Product id={id} layout={layout} header={<>
+    <Product id={id} layout={layout} lang={lang} header={<>
       <div className="pv-flag">Preview of the new booking page — nothing is booked or charged.</div>
       <SiteHeader id={id} />
     </>} />
