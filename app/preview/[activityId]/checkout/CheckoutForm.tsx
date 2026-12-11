@@ -394,6 +394,8 @@ export default function CheckoutForm(props: {
               {props.live && resState === "busy" && !res && <div className="ck-box blu"><span className="ck-spin" /><div><b>Holding your spot…</b>This only takes a few seconds.</div></div>}
               {props.live && resState === "unavailable" && <><div className="ck-box red"><span className="ck-boxic">✕</span><div><b>This time is no longer available</b>Someone just booked the last spot. Nothing was charged.</div></div>{props.backHref && <a className="ck-pay ck-pay-plain" href={props.backHref}>Choose another time</a>}</>}
               {props.live && resState === "failed" && <><div className="ck-box red"><span className="ck-boxic">✕</span><div><b>We couldn&apos;t hold your spot</b>Nothing was charged. Please try again.</div></div><button type="button" className="ck-pay ck-pay-plain" onClick={() => reserve()}>Try again</button></>}
+              {/* Plek nog niet (of niet meer) vastgehouden: alleen de melding hierboven, geen betaalmethodes of Pay-knop. */}
+              {!(props.live && !res && ["busy", "unavailable", "failed"].includes(resState)) && (<>
               {payFail && !payW && (
                 <>
                   <div className="ck-fail"><span className="ck-fail-x">✕</span><div>{failKind === "wallet"
@@ -446,6 +448,7 @@ export default function CheckoutForm(props: {
               </>
               )}
               {payFail && !payW && <p className="ck-consent ck-consent-end">By clicking {failKind === "wallet" ? "a payment method" : "Try again"}, you accept the <button type="button" onClick={() => setLegal("terms")}>terms and conditions</button> and <button type="button" onClick={() => setPolicy(true)}>cancellation policy</button>.</p>}
+              </>)}
               {msg && <div className={"ck-msg" + (/couldn|ended|went wrong/i.test(msg) ? " err" : "")}>{msg}</div>}
             </div>
           )}
