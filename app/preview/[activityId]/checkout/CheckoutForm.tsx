@@ -5,7 +5,7 @@ import type { PreviewQuestion } from "../../../../lib/preview";
 import { LEGAL } from "../../../../lib/legal";
 import { t as tr, type Lang } from "../../../../lib/i18n";
 
-const LOGOS: Record<string, string[]> = { ideal: ["svg/ideal-wero.svg"], card: ["svg/visa.svg", "svg/mastercard.svg"], applepay: ["svg/apple-pay.svg"], googlepay: ["svg/google-pay.svg"] };
+const LOGOS: Record<string, string[]> = { ideal: ["svg/ideal-wero.svg"], card: ["svg/visa.svg", "svg/mastercard.svg", "svg/discover.svg", "svg/diners.svg"], applepay: ["svg/apple-pay.svg"], googlepay: ["svg/google-pay.svg"] };
 const LOCK_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3"/></svg>';
 const METHODS: [string, string, string?][] = [
   ["ideal", "iDEAL | Wero"],
@@ -411,7 +411,7 @@ export default function CheckoutForm(props: {
                 <Fragment key={k}>
                 <div className={"ck-pm" + (m === k ? " on" : "")} onClick={() => setM(k)} role="radio" aria-checked={m === k}>
                   <span className="r" /><span>{k === "card" ? L.methodCard : t} {s && <small>{s}</small>}</span>
-                  {k === "card" && <span className="ck-pm-logos">{LOGOS.card.map((l) => <img key={l} src={`/preview/logos/${l}`} alt="" />)}</span>}
+                  {LOGOS[k] && <span className="ck-pm-logos">{LOGOS[k].map((l) => <img key={l} src={`/preview/logos/${l}`} alt="" />)}</span>}
                 </div>
                 {m === k && props.live && (payBusy || (payW && payW.method === k)) && (
                   <div className={"ck-aci ck-aci-in" + (k === "card" ? " ck-aci-card" : "")}>
