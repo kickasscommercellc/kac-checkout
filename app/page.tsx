@@ -1,8 +1,6 @@
+import { redirect } from "next/navigation";
+
+// checkout.kickasscommerce.com toont direct de demo van de widget en checkout (Caribe Watertaxi, preview: er wordt niets geboekt).
 export default function Home() {
-  return (
-    <main style={{ padding: 32 }}>
-      <h1>Kick Ass Commerce — checkout backend</h1>
-      <p>De booking widget-interface volgt in de volgende stap.</p>
-    </main>
-  );
+  redirect("/preview/1167909");
 }
