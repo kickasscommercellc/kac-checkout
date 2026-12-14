@@ -14,4 +14,6 @@ export function enabledMethods(): PayMethod[] {
 }
 
 /** Wat de klant op zijn afschrift ziet (vaste descriptor, per betaling aanpassen kan niet). */
-export const STATEMENT_NAME = process.env.STATEMENT_DESCRIPTOR || "TRPTS.ME*CARIBIOUSSOLUTIONS";
+// Repayd (Melanie, dec 2026): nieuwe descriptor "Trpts.me*KickAss", nooit meer met 6193. Een oude waarde met 6193 in Vercel negeren we.
+const RAW_DESCRIPTOR = (process.env.STATEMENT_DESCRIPTOR || "").trim();
+export const STATEMENT_NAME = RAW_DESCRIPTOR && !/6193/.test(RAW_DESCRIPTOR) ? RAW_DESCRIPTOR : "Trpts.me*KickAss";
