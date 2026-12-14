@@ -37,7 +37,8 @@ export default async function CheckoutView({ id, q, embed = false }: { id: numbe
 
   return (
     <div className={"pv ck" + (embed ? " ck-embed" : "")}>
-      <div className="pv-flag">{L.previewFlag}</div>
+      {/* Alleen in de preview; bij echte reserveringen (live) geen "er wordt niets geboekt"-melding. */}
+      {!reserveEnabled(id, q.reserve) && <div className="pv-flag">{L.previewFlag}</div>}
       {!embed && <SiteHeader id={id} />}
       <CheckoutForm
         terms={TERMS_URL} privacy={PRIVACY_URL} cancelText={p.cancelText}
