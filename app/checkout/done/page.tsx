@@ -36,7 +36,7 @@ const DEMO = {
 const WHATSAPP = process.env.SUPPORT_WHATSAPP?.replace(/[^\d]/g, "") || "";
 const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || "info@kickasscommerce.com";
 
-export default async function Done({ searchParams }: { searchParams: Promise<{ status?: string; code?: string; reason?: string; t?: string; demo?: string; docs?: string; added?: string; addfail?: string; back?: string; pm?: string; cid?: string; n?: string; ret?: string; lang?: string }> }) {
+export default async function Done({ searchParams }: { searchParams: Promise<{ status?: string; code?: string; reason?: string; t?: string; demo?: string; docs?: string; added?: string; addfail?: string; back?: string; pm?: string; cid?: string; n?: string; ret?: string; lang?: string; pv?: string }> }) {
   const sp = await searchParams;
   const demo = sp.demo === "1";
   const { status = "error", reason, t } = sp;
@@ -47,7 +47,13 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
   const m = { title: L.status[key][0], text: L.status[key][1], tone: TONE[key] };
   const loc = LOCALE_GB[lang];
   // ?demo=1 toont voorbeeldgegevens, alleen om het ontwerp te bekijken.
-  const o = demo ? DEMO : t ? readOrderForDisplay(t) : null;
+  // Preview-demo: gegevens die de bezoeker in de demo koos (?pv=…), anders vaste voorbeeldgegevens.
+  const pv = demo && sp.pv ? (() => { try { return JSON.parse(Buffer.from(sp.pv!.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8")); } catch { return null; } })() : null;
+  const DEMO_PV = pv ? {
+    ...DEMO, amount: Number(pv.am) || DEMO.amount, currency: pv.c === "EUR" ? "EUR" : "USD",
+    d: { ...DEMO.d, activityId: pv.a ? String(pv.a) : DEMO.d.activityId, title: String(pv.ti || DEMO.d.title).slice(0, 200), date: /^\d{4}-\d{2}-\d{2}$/.test(pv.d || "") ? pv.d : DEMO.d.date, startTime: /^\d{1,2}:\d{2}$/.test(pv.t || "") ? pv.t : DEMO.d.startTime, pax: Number(pv.p) || DEMO.d.pax, email: /^[^@\s<>]+@[^@\s<>]+$/.test(pv.e || "") ? pv.e : DEMO.d.email, firstname: String(pv.f || "Demo").slice(0, 60), surname: String(pv.s || "Guest").slice(0, 60), meeting: undefined as any },
+  } : DEMO;
+  const o = demo ? DEMO_PV : t ? readOrderForDisplay(t) : null;
   const d = o && code && o.confirmationCode === code ? o.d : undefined;
   const paid = m.tone !== "bad";
   const docs = demo ? { code: "DEMO", tickets: ["#"], invoice: "#" } : sp.docs ? readDocs(sp.docs) : null;
@@ -96,7 +102,7 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
   })();
   const cancelTitle = cancelUntil ? L.freeCancellationTitle : act?.cancelLines?.[0] || "";
   const METHOD: Record<string, string> = { IDEAL_VA: "iDEAL", IDEAL: "iDEAL", VISA: "Visa", MASTER: "Mastercard", MAESTRO: "Maestro", DISCOVER: "Discover", DINERS: "Diners", AMEX: "Amex", APPLEPAY: "Apple Pay", GOOGLEPAY: "Google Pay" };
-  const method = demo ? "iDEAL" : sp.pm ? METHOD[sp.pm] || sp.pm : "";
+  const method = demo ? (pv?.m ? ({ ideal: "iDEAL", card: "Credit / debit card", applepay: "Apple Pay", googlepay: "Google Pay" } as Record<string, string>)[pv.m] || "iDEAL" : "iDEAL") : sp.pm ? METHOD[sp.pm] || sp.pm : "";
   const mail = `mailto:${SUPPORT_EMAIL}${code ? `?subject=${encodeURIComponent("Booking " + code)}` : ""}`;
 
   if (m.tone === "ok") {
@@ -106,6 +112,7 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
     const btns = [...tickets.map((x) => ({ ...x, e: "🎟" })), ...(cal ? [{ ...cal, label: L.addToCalendar, e: "📅" }] : [])];
     return (
       <main className="kac kv3" style={{ ["--kv3-show" as string]: JSON.stringify(L.showMap), ["--kv3-hide" as string]: JSON.stringify(L.hideMap) }}>
+        {demo && <div className="kv3-flag">{L.exampleConfirmation}</div>}
         <div className="kv3-page">
           <div className="kv3-head">
             <span className="kv3-ck" aria-hidden><svg viewBox="0 0 24 24" width="30" height="30"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
@@ -159,6 +166,22 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
                 </div>
               ) : null}
             </div>
+          )}
+
+          {/* "You Might Also Like" (Earnie): voorlopig alleen in de demo, tot de echte producten klaar zijn. */}
+          {demo && !pv && (
+            <Upsell
+              products={PRODUCTS_DEMO}
+              bundle={BUNDLE_DEMO}
+              t={t}
+              demo={demo}
+              back={back}
+              added={sp.added}
+              addfail={sp.addfail === "1"}
+              pickup={d ? `${shortDate}${d.meeting?.name ? " · " + d.meeting.name : ""}` : ""}
+              country={d?.country}
+              methods={enabledMethods()}
+            />
           )}
 
           {partner && <div className="kv3-back"><a href={partner} target="_top">{L.backToSite(partnerHost)}</a></div>}

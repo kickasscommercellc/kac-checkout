@@ -240,6 +240,7 @@ const en = {
   bookingReference: "Booking reference",
   showMap: "Show map ▾",
   hideMap: "Hide map ▴",
+  exampleConfirmation: "Preview — this is an example confirmation page. Nothing was booked or charged.",
 };
 
 export type Dict = typeof en;
@@ -452,6 +453,7 @@ const nl: Dict = {
   bookingReference: "Boekingsnummer",
   showMap: "Kaart tonen ▾",
   hideMap: "Kaart verbergen ▴",
+  exampleConfirmation: "Voorbeeld — dit is een voorbeeld van de bevestigingspagina. Er is niets geboekt of afgeschreven.",
 };
 
 const de: Dict = {
@@ -662,6 +664,7 @@ const de: Dict = {
   bookingReference: "Buchungsnummer",
   showMap: "Karte zeigen ▾",
   hideMap: "Karte ausblenden ▴",
+  exampleConfirmation: "Vorschau — dies ist eine Beispiel-Bestätigungsseite. Es wurde nichts gebucht oder abgebucht.",
 };
 
 export const DICT: Record<Lang, Dict> = { en, nl, de };
