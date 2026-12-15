@@ -73,7 +73,7 @@ export default function Upsell(p: {
             },
           }
         : method === "googlepay"
-        ? { style: "plain", googlePay: { gatewayMerchantId: pay.entityId, merchantName: "Kick Ass Commerce", allowedAuthMethods: ["PAN_ONLY", "CRYPTOGRAM_3DS"], allowedCardNetworks: ["VISA", "MASTERCARD", "DISCOVER"] } }
+        ? { style: "plain", googlePay: { merchantId: "BCR2DN6D6KIORMLK", gatewayMerchantId: pay.entityId, merchantName: "Kick Ass Commerce", allowedAuthMethods: ["PAN_ONLY", "CRYPTOGRAM_3DS"], allowedCardNetworks: ["VISA", "MASTERCARD", "DISCOVER"] } }
         : { style: "plain" };
     const s = document.createElement("script");
     s.src = pay.scriptUrl; s.async = true;

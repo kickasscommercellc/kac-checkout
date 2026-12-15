@@ -252,7 +252,7 @@ export default function CheckoutForm(props: {
           },
         }
       : payW.method === "googlepay"
-      ? { style: "plain", locale: lang, googlePay: { gatewayMerchantId: payW.entityId, merchantName: "Kick Ass Commerce", allowedAuthMethods: ["PAN_ONLY", "CRYPTOGRAM_3DS"], allowedCardNetworks: ["VISA", "MASTERCARD", "DISCOVER"] } }
+      ? { style: "plain", locale: lang, googlePay: { merchantId: "BCR2DN6D6KIORMLK", gatewayMerchantId: payW.entityId, merchantName: "Kick Ass Commerce", allowedAuthMethods: ["PAN_ONLY", "CRYPTOGRAM_3DS"], allowedCardNetworks: ["VISA", "MASTERCARD", "DISCOVER"] } }
       : {
           style: "plain", locale: lang,
           // iDEAL: zelfde knop als bij de kaart (blauw, slotje, "Pay €…").
