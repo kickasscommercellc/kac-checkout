@@ -29,7 +29,7 @@ export async function GET(req: Request) {
   // Ander product in de widget (alleen producten uit de Blue Bay-lijst).
   if (id) html = html.replace(/(experience-calendar\/)\d+/g, `$1${id}`);
   // Relatieve links/afbeeldingen naar hun site laten wijzen.
-  const banner = `<div style="position:sticky;top:0;z-index:2147483001;background:#fef3c7;color:#78350f;text-align:center;font:14px Arial,sans-serif;padding:8px 12px">${
+  const banner = `<div style="position:relative;z-index:2147483001;background:#fef3c7;color:#78350f;text-align:center;font:14px Arial,sans-serif;padding:8px 12px">${
     lang === "en"
       ? "Preview — your page with the new Kick Ass Commerce booking widget." + (id === 1387091 ? " Test Tour 1 is live: real card payment." : " Nothing is booked or charged.")
       : "Preview — jullie pagina met de nieuwe boekingswidget van Kick Ass Commerce." + (id === 1387091 ? " Test Tour 1 staat live: echte kaartbetaling." : " Er wordt niets geboekt of betaald.")
