@@ -1,3 +1,4 @@
+import { enabledMethods } from "./methods";
 // Data voor de preview-productpagina: haalt product + beschikbaarheid live uit Bókun en zet het om naar wat de pagina toont.
 import { getActivity, getAvailability, getCheckoutOptions, reserveForExternalPayment, abortReserved, type BookingRequest } from "./bokun";
 import { t as i18n, type Lang } from "./i18n";
@@ -304,8 +305,18 @@ function passengersFor(qty: Record<number, number>, extras: { id: number; perPer
 }
 
 /** Echte reservering aan of uit voor dit product (Vercel: RESERVE_ACTIVITY_IDS). ?reserve=1 zet het aan om te testen. */
+/** Live testproducten met hun betaalmethodes (Blue Bay pilot: Test Tour 1, alleen kaart). */
+export const LIVE_TEST: Record<number, string[]> = { 1387091: ["card"] };
+
+/** Betaalmethodes voor dit product: testproduct → vaste lijst, anders PAYMENT_METHODS. */
+export function methodsFor(id: number | string | undefined): string[] {
+  const t = LIVE_TEST[Number(id)];
+  return t || enabledMethods();
+}
+
 export function reserveEnabled(id: number, flag?: string): boolean {
   if (flag === "1") return true;
+  if (LIVE_TEST[id]) return true;
   return (process.env.RESERVE_ACTIVITY_IDS || "").split(",").map((s) => Number(s.trim())).includes(id);
 }
 

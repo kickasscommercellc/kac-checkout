@@ -5,6 +5,7 @@ import { enabledMethods, type PayMethod } from "../../../../lib/methods";
 import { baseUrl } from "../../../../lib/baseurl";
 import { env } from "../../../../lib/env";
 import { channelFor } from "../../../../lib/vendors";
+import { methodsFor } from "../../../../lib/preview";
 
 /**
  * Stap 5: betaling klaarzetten bij AxcessMS (Repayd via ACI) voor een plek die al in Bókun vastgehouden wordt.
@@ -23,6 +24,7 @@ export async function POST(req: Request) {
 
   const d = order.d || ({} as NonNullable<typeof order.d>);
   const ch = channelFor(d.activityId);
+  if (!methodsFor(d.activityId).includes(method)) return NextResponse.json({ ok: false, error: "method" }, { status: 400 });
   const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || null;
   try {
     const { checkoutId } = await createCheckout({

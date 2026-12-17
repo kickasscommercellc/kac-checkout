@@ -51,7 +51,7 @@ export default function CheckoutForm(props: {
   lines: CkLine[]; pax: number; extras: CkExtra[]; questions: PreviewQuestion[];
   back: React.ReactNode; phoneCountries: PhoneCountry[]; topPhone: PhoneCountry[]; defaultCountry: string;
   promoCtx: { id: number; d: string; t: string; qty: Record<number, number> };
-  holdSeconds?: number; backHref: string; live?: boolean; lang?: Lang;
+  holdSeconds?: number; backHref: string; live?: boolean; lang?: Lang; methods?: string[];
 }) {
   const { extras, questions, lines } = props;
   const lang = props.lang || "en";
@@ -67,8 +67,10 @@ export default function CheckoutForm(props: {
   const [c, setC] = useState({ first: "", last: "", email: "", cc: props.defaultCountry, phone: "", news: true });
   const [xq, setXq] = useState<Record<number, number>>({});
   const [ans, setAns] = useState<Record<string, string>>({});
-  const [mSel, setM] = useState("ideal");
-  const m = mSel;
+  const allowM = (k: string) => !props.methods || props.methods.includes(k);
+  const firstM = METHODS.map(([k]) => k).find(allowM) || "ideal";
+  const [mSel, setM] = useState(firstM);
+  const m = allowM(mSel) ? mSel : firstM;
   // Mislukte betaling: terug in de checkout met de plek nog vast.
   const [payFail, setPayFail] = useState(false);
   // "declined" = betaling geweigerd na terugkeer; "wallet" = Google/Apple Pay kon niet starten (nog vóór AxcessMS).
@@ -103,7 +105,7 @@ export default function CheckoutForm(props: {
       const sv = JSON.parse(sessionStorage.getItem("kac-ck") || "null");
       history.replaceState(null, "", location.pathname + location.search.replace(/[?&]payfail=1/, "").replace(/^&/, "?"));
       if (!sv || sv.path !== location.pathname || !sv.res || !(sv.holdUntil > Date.now() + 5000)) return;
-      setC(sv.c); setAns(sv.ans || {}); setXq(sv.xq || {}); if (sv.promo) setPromo(sv.promo); setM(sv.m || "ideal");
+      setC(sv.c); setAns(sv.ans || {}); setXq(sv.xq || {}); if (sv.promo) setPromo(sv.promo); setM(sv.m && allowM(sv.m) ? sv.m : firstM);
       resRef.current = sv.res; setRes(sv.res);
       holdUntilRef.current = sv.holdUntil; setHoldUntil(sv.holdUntil);
       setHoldSecs(Math.round((sv.holdUntil - Date.now()) / 1000)); setRun((x) => x + 1);
@@ -413,7 +415,7 @@ export default function CheckoutForm(props: {
                     : <><b>{L.declined[0]}</b>{L.declined[1]}</>}</div></div>
                 </>
               )}
-              {!payFail && METHODS.filter(([k]) => k !== "applepay" || hasApplePay).map(([k, t, s]) => (
+              {!payFail && METHODS.filter(([k]) => allowM(k) && (k !== "applepay" || hasApplePay)).map(([k, t, s]) => (
                 <Fragment key={k}>
                 <div className={"ck-pm" + (m === k ? " on" : "")} onClick={() => setM(k)} role="radio" aria-checked={m === k}>
                   <span className="r" /><span>{k === "card" ? L.methodCard : t} {s && <small>{s}</small>}</span>
@@ -447,7 +449,7 @@ export default function CheckoutForm(props: {
               {payFail && (
                 <div className="ck-other">
                   <b>{failKind === "wallet" ? L.chooseMethod : L.orChooseMethod}</b>
-                  <div>{METHODS.filter(([k]) => k !== m && (k !== "applepay" || hasApplePay)).map(([k, t]) => (
+                  <div>{METHODS.filter(([k]) => k !== m && allowM(k) && (k !== "applepay" || hasApplePay)).map(([k, t]) => (
                     <button key={k} type="button" disabled={payBusy} aria-label={t} title={t} onClick={() => { setM(k); pay(k); }}>
                       {(LOGOS[k] || []).map((l) => <img key={l} src={`/preview/logos/${l}`} alt="" />)}
                     </button>
