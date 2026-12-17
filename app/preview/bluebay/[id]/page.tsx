@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Script from "next/script";
-import { BLUEBAY_PRODUCTS, loadPreview, previewAllowed } from "@/lib/preview";
+import { BLUEBAY_PRODUCTS, LIVE_TEST, loadPreview, previewAllowed } from "@/lib/preview";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Blue Bay Bonaire — preview", robots: { index: false, follow: false } };
@@ -21,7 +21,7 @@ export default async function BlueBayProduct({ params }: { params: Promise<{ id:
   return (
     <div lang="nl" style={{ fontFamily: "Arial, Helvetica, sans-serif", color: "#1f2937", background: "#fff", minHeight: "100vh" }}>
         <div style={{ background: "#fef3c7", color: "#78350f", textAlign: "center", fontSize: 13, padding: "8px 12px" }}>
-          Preview — zo ziet de boekingswidget eruit op jullie website. Er wordt niets geboekt of betaald.
+          {LIVE_TEST[id] ? "Live test — dit product is echt te boeken en te betalen (alleen met kaart)." : "Preview — zo ziet de boekingswidget eruit op jullie website. Er wordt niets geboekt of betaald."}
         </div>
         <header style={{ display: "flex", alignItems: "center", gap: 24, padding: "14px 32px", borderBottom: "1px solid #e5e7eb", flexWrap: "wrap" }}>
           <img src="https://www.bluebaybonaire.com/images/brand/logo.svg" alt="Blue Bay Bonaire" style={{ height: 44 }} />
