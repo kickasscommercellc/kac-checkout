@@ -276,6 +276,9 @@
 .pv-embed .pv-flag{display:none}
 .pv-embed{min-height:0}.kac-embed,.kac-embed body{overflow:hidden}
 .pv-embed-cal{padding:2px 12px 26px;background:transparent}
+/* Kalender-widget op een partnersite: geen eigen kaart, past in het blok van de partner. */
+.pv-embed-cal .pv-box{border:0;box-shadow:none;border-radius:0;background:transparent;padding:14px 6px 4px}
+.pv-embed-cal .pv-pays{gap:6px}.pv-embed-cal .pv-pays span{height:26px}
 /* Foto groot bekijken (lightbox) */
 .pv-lightbox{position:fixed;inset:0;z-index:70;background:rgba(15,30,45,.88);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:28px}
 .pv-lightbox .lb-in{width:min(1300px,100%);max-height:100%;display:flex;flex-direction:column;gap:14px}

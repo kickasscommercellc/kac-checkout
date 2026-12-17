@@ -36,6 +36,8 @@ export async function GET(req: Request) {
   }</div>`;
   html = html.replace(/<head([^>]*)>/i, `<head$1><base href="${ORIGIN}${path}"><meta name="robots" content="noindex,nofollow">`);
   html = html.replace(/<body([^>]*)>/i, `<body$1>${banner}`);
+  // Hun ruimte was afgestemd op de hoge Bókun-kalender (min-height); onze widget is compacter.
+  html = html.replace(/<\/head>/i, `<style>.bokun-panel [class*="min-h"], .bokun-panel > div{min-height:0!important}</style></head>`);
   html = html.replace(/<\/body>/i, `<script src="https://checkout.kickasscommerce.com/widget.js" async></script></body>`);
 
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
