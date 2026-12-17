@@ -25,7 +25,7 @@ export async function GET(req: Request) {
 
   // Bókun-scripts en tracking eruit.
   html = html.replace(/<script\b[^>]*src="[^"]*(bokun|googletagmanager|_vercel\/insights|lead-source)[^"]*"[^>]*>\s*<\/script>/gi, "");
-  html = html.replace(/<script\b(?![^>]*src=)[^>]*>[\s\S]*?(googletagmanager|gtag\(|dataLayer|BokunWidgets)[\s\S]*?<\/script>/gi, "");
+  html = html.replace(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi, (all, body) => (/googletagmanager|gtag\(|dataLayer|BokunWidgets/.test(body) ? "" : all));
   // Ander product in de widget (alleen producten uit de Blue Bay-lijst).
   if (id) html = html.replace(/(experience-calendar\/)\d+/g, `$1${id}`);
   // Relatieve links/afbeeldingen naar hun site laten wijzen.
