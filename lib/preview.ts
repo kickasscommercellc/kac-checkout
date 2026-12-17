@@ -13,8 +13,27 @@ export function allIn(price: number): number {
   return Math.round(price * 100) / 100;
 }
 
+/** Pilot Blue Bay Bonaire: verkoopbare producten (de "Fill in availability"-producten zijn de agenda's achter de combo's). */
+export const BLUEBAY_PRODUCTS: [number, string][] = [
+  [20924, 'Half Day Motor Boat Rental "Betty Boop"'],
+  [20936, 'Full Day "Betty Boop"'],
+  [692963, 'Half Day "Dutch" Sloep Rental Orange'],
+  [692965, 'Full Day "Dutch" sloep Rental Orange'],
+  [693987, 'Half Day "Dutch" Sloep boat Rental BLUE'],
+  [694007, 'Full Day "Dutch" Sloep Rental BLUE'],
+  [995855, "Half Day Yellow Sloep"],
+  [995856, "Full Day Yellow Sloep"],
+  [1079154, "The Hurricane (Half Day)"],
+  [1141567, "The Hurricane (Full Day)"],
+  [806207, "Watersports with a Private Captain in Bonaire"],
+  [20376, "Sail, Snorkel & Dinner Cruise"],
+  [76035, 'Original Dutch "Sloep" for 6 Persons'],
+  [26761, 'Original "Dutch" sloep Orange for 6 persons'],
+  [388246, 'Original "Dutch" sloep BLUE for 6 persons'],
+];
+
 export function previewAllowed(id: number): boolean {
-  const list = [process.env.ALLOWED_ACTIVITY_IDS || "", process.env.PREVIEW_ACTIVITY_IDS || "1167909"].join(",");
+  const list = [process.env.ALLOWED_ACTIVITY_IDS || "", process.env.PREVIEW_ACTIVITY_IDS || "1167909", BLUEBAY_PRODUCTS.map((p) => p[0]).join(",")].join(",");
   return list.split(",").map((s) => Number(s.trim())).filter(Boolean).includes(id);
 }
 
