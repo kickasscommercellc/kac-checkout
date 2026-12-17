@@ -139,3 +139,9 @@ button.kac-chip { cursor: pointer; text-decoration: underline; text-underline-of
   .kac-sum-wrap.m-hide { display: none; }
   .kac-head h1 { font-size: 19px; }
 }
+/* Widget-modus op de site van de aanbieder */
+.kac.kac-embed { background: transparent; min-height: 0; padding: 0; }
+.kac-embed .kac-wrap { display: block; max-width: none; margin: 0; padding: 0; }
+.kac-embed .kac-card { box-shadow: none; }
+.kac-embed .kac-photo { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.kac-excerpt { margin: 0; padding: 0 22px 4px; color: var(--muted); line-height: 1.5; font-size: 15px; }

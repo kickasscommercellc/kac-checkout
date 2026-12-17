@@ -39,6 +39,23 @@ export default function Book() {
   const [now, setNow] = useState(Date.now());
   const [canApplePay, setCanApplePay] = useState(false);
   const [showSum, setShowSum] = useState(false);
+  // Widget op de site van de aanbieder: ?embed=calendar | experience (zie public/widget.js)
+  const [embed, setEmbed] = useState<"" | "calendar" | "experience">("");
+  const [fid, setFid] = useState("");
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const e = q.get("embed");
+    if (e === "calendar" || e === "experience") { setEmbed(e); setFid(q.get("fid") || ""); }
+  }, []);
+  // Hoogte doorgeven aan de widget-loader zodat het kader meegroeit.
+  useEffect(() => {
+    if (!embed) return;
+    const send = () => window.parent.postMessage({ type: "kac:height", id: fid, h: Math.ceil(document.documentElement.scrollHeight) }, "*");
+    const ro = new ResizeObserver(send);
+    ro.observe(document.body);
+    send();
+    return () => ro.disconnect();
+  }, [embed, fid]);
   useEffect(() => { try { setCanApplePay(!!(window as any).ApplePaySession && (window as any).ApplePaySession.canMakePayments()); } catch {} }, []);
 
   useEffect(() => {
@@ -50,9 +67,19 @@ export default function Book() {
         const def = j.categories.find((x) => x.isDefault) ?? j.categories[0];
         if (def) setPax({ [def.id]: 1 });
         // ?date=YYYY-MM-DD (bijv. na "Try again" vanaf de bevestigingspagina) voorselecteren als die datum beschikbaar is.
-        const want = new URLSearchParams(window.location.search).get("date");
+        const q = new URLSearchParams(window.location.search);
+        const want = q.get("date");
         const first = (want && j.slots.find((x: Slot) => x.date === want)) || j.slots[0];
         if (first) { const d0 = first.date; const ds = j.slots.filter((s: Slot) => s.date === d0); setMonth(d0.slice(0, 7)); setDate(d0); setSlotId(ds.length === 1 ? ds[0].startTimeId : null); }
+        // Vanuit de widget: ?date=..&slot=<startTimeId>&p=<catId>:<n>,.. → direct door naar "Your details".
+        const wantSlot = Number(q.get("slot"));
+        if (want && wantSlot && j.slots.some((x: Slot) => x.date === want && x.startTimeId === wantSlot)) {
+          setSlotId(wantSlot);
+          const p: Record<number, number> = {};
+          (q.get("p") || "").split(",").forEach((kv) => { const [k, v] = kv.split(":").map(Number); if (j.categories.some((c) => c.id === k) && v >= 0 && v <= 50) p[k] = v; });
+          if (Object.values(p).some((v) => v > 0)) setPax(p);
+          if (q.get("embed") === null) setStep(1);
+        }
       })
       .catch((e) => setLoadErr(e.message || "Kon de activiteit niet laden"));
     try { const saved = JSON.parse(localStorage.getItem("kac_guest") || "null"); if (saved) setC((x) => ({ ...x, ...saved, terms: false })); } catch {}
@@ -238,6 +265,15 @@ export default function Book() {
   const months = [...new Set(info.slots.map((s) => s.date.slice(0, 7)))];
   const mIdx = months.indexOf(month);
 
+  // Widget: na kiezen naar de volledige checkout (eigen domein: Apple Pay, iDEAL, PCI) met alles ingevuld.
+  function handoff() {
+    if (!slot) return;
+    const p = Object.entries(pax).filter(([, n]) => n > 0).map(([k, n]) => `${k}:${n}`).join(",");
+    const url = `${window.location.origin}/book/${info!.id}?date=${slot.date}&slot=${slot.startTimeId}&p=${encodeURIComponent(p)}`;
+    try { window.parent.postMessage({ type: "kac:navigate", id: fid, url }, "*"); } catch {}
+    setTimeout(() => { try { window.open(url, "_top"); } catch { window.location.href = url; } }, 400);
+  }
+
   const Summary = (
     <aside className="kac-card">
       {info.photo && <img className="kac-photo" src={info.photo} alt="" />}
@@ -289,12 +325,14 @@ export default function Book() {
   );
 
   return (
-    <div className="kac">
+    <div className={"kac" + (embed ? " kac-embed" : "")}>
       <div className="kac-wrap">
         <section className="kac-card">
           {step === 0 && (
             <>
+              {embed === "experience" && info.photo && <img className="kac-photo" src={info.photo} alt="" />}
               <div className="kac-head"><h1>{info.title}</h1></div>
+              {embed === "experience" && info.excerpt && <p className="kac-excerpt">{info.excerpt}</p>}
               <div className="kac-body">
                 <div className="kac-chips">
                   {info.durationText && <span className="kac-chip">{info.durationText}</span>}
@@ -349,7 +387,7 @@ export default function Book() {
                     {slot && slot.available <= 5 && <p className="kac-hint">Only {slot.available} spots left</p>}
                   </>
                 )}
-                <button className="kac-btn" disabled={!slot || paxCount === 0} onClick={() => setStep(1)}>{needTime ? "Choose a time" : `Book now · ${money(total("USD"), "USD")}`}</button>
+                <button className="kac-btn" disabled={!slot || paxCount === 0} onClick={() => (embed ? handoff() : setStep(1))}>{needTime ? "Choose a time" : `Book now · ${money(total("USD"), "USD")}`}</button>
               </div>
             </>
           )}
@@ -465,7 +503,7 @@ export default function Book() {
             </>
           )}
         </section>
-        <div className={"kac-sum-wrap" + (step > 0 && !showSum ? " m-hide" : "")}>{Summary}</div>
+        {!embed && <div className={"kac-sum-wrap" + (step > 0 && !showSum ? " m-hide" : "")}>{Summary}</div>}
       </div>
       {step === 1 && (
         <div className="kac-sticky">
@@ -478,7 +516,7 @@ export default function Book() {
           }}>Continue</button>
         </div>
       )}
-      {step === 0 && (
+      {step === 0 && !embed && (
         <div className="kac-sticky">
           <div style={{ fontWeight: 700, whiteSpace: "nowrap" }}>{money(total("USD"), "USD")}</div>
           <button className="kac-btn" disabled={!slot || paxCount === 0} onClick={() => setStep(1)}>{needTime ? "Choose a time" : "Book now"}</button>

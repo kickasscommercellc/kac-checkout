@@ -15,6 +15,7 @@ export function allIn(price: number): number {
 
 /** Pilot Blue Bay Bonaire: verkoopbare producten (de "Fill in availability"-producten zijn de agenda's achter de combo's). */
 export const BLUEBAY_PRODUCTS: [number, string][] = [
+  [1387091, "Test Tour 1 (test product, agreed with owner)"],
   [20924, 'Half Day Motor Boat Rental "Betty Boop"'],
   [20936, 'Full Day "Betty Boop"'],
   [692963, 'Half Day "Dutch" Sloep Rental Orange'],
