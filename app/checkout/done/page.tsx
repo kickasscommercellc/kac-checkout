@@ -8,7 +8,8 @@ import MeetLink from "./MeetLink";
 import AutoCheck from "./AutoCheck";
 import { loadPreview } from "../../../lib/preview";
 import { placeFor } from "../../../lib/places";
-import { enabledMethods, STATEMENT_NAME } from "../../../lib/methods";
+import { enabledMethods } from "../../../lib/methods";
+import { channelFor } from "../../../lib/vendors";
 import { readOrderForDisplay, readDocs } from "../../../lib/order";
 import { UPSELL, PRODUCTS_DEMO, BUNDLE_DEMO } from "../../../lib/upsell";
 import { googleCalendarUrl, directionsUrl, placeText } from "../../../lib/calendar";
@@ -76,6 +77,7 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ s
   }
   // "Try again": terug naar dezelfde activiteit en datum (gastgegevens staan nog in de browser).
   const od = o?.d;
+  const STATEMENT_NAME = channelFor(od?.activityId).descriptor;
   // Partnerpagina waar de klant vandaan kwam (widget): daar ook "Try again" en "Back to ...".
   const partner = sp.back && /^https?:\/\//.test(sp.back) ? sp.back : "";
   const partnerHost = (() => { try { return partner ? new URL(partner).hostname.replace(/^www\./, "") : ""; } catch { return ""; } })();

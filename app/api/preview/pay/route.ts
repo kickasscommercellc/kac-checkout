@@ -4,6 +4,7 @@ import { createCheckout, widgetScriptUrl } from "../../../../lib/axcess";
 import { enabledMethods, type PayMethod } from "../../../../lib/methods";
 import { baseUrl } from "../../../../lib/baseurl";
 import { env } from "../../../../lib/env";
+import { channelFor } from "../../../../lib/vendors";
 
 /**
  * Stap 5: betaling klaarzetten bij AxcessMS (Repayd via ACI) voor een plek die al in Bókun vastgehouden wordt.
@@ -21,10 +22,11 @@ export async function POST(req: Request) {
   if (order.currency !== wantCur) return NextResponse.json({ ok: false, error: "currency" }, { status: 409 });
 
   const d = order.d || ({} as NonNullable<typeof order.d>);
+  const ch = channelFor(d.activityId);
   const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || null;
   try {
     const { checkoutId } = await createCheckout({
-      amount: order.amount, currency: order.currency, merchantTransactionId: order.confirmationCode, method,
+      amount: order.amount, currency: order.currency, merchantTransactionId: order.confirmationCode, method, entityId: ch.entityId,
       customer: { firstname: d.firstname || "", surname: d.surname || "", email: d.email || "", phone: d.phone, country: (d.country || "NL").toUpperCase(), ip },
     });
     // Checkout-pagina om naar terug te keren als de betaling mislukt (alleen eigen paden).
@@ -36,7 +38,7 @@ export async function POST(req: Request) {
       mode: /test/i.test(env("AXCESS_BASE_URL")) ? "test" : "live",
       amount: order.amount, currency: order.currency,
       scriptUrl: widgetScriptUrl(checkoutId),
-      entityId: method === "googlepay" ? env("AXCESS_ENTITY_ID") : undefined,
+      entityId: method === "googlepay" ? ch.entityId : undefined,
       brands: ({ card: "VISA MASTER DISCOVER DINERS", ideal: "IDEAL_VA", applepay: "APPLEPAY", googlepay: "GOOGLEPAY" } as Record<string, string>)[method],
       shopperResultUrl: `${baseUrl(req)}/api/axcess/result?order=${encodeURIComponent(String(b.order))}${back ? `&back=${encodeURIComponent(back)}` : ""}${ret ? `&ret=${encodeURIComponent(ret)}` : ""}${lang ? `&lang=${lang}` : ""}`,
     });

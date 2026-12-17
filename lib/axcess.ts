@@ -26,9 +26,9 @@ export type OppCustomer = {
   address?: { street: string; city?: string; postcode?: string; country: string };
 };
 
-export async function createCheckout(p: { amount: number; currency: string; merchantTransactionId: string; customer?: OppCustomer; method?: string }) {
+export async function createCheckout(p: { amount: number; currency: string; merchantTransactionId: string; customer?: OppCustomer; method?: string; entityId?: string }) {
   const form: Record<string, string> = {
-    entityId: env("AXCESS_ENTITY_ID"),
+    entityId: p.entityId || env("AXCESS_ENTITY_ID"),
     amount: p.amount.toFixed(2),
     currency: p.currency,
     paymentType: "DB",
@@ -57,10 +57,10 @@ export async function createCheckout(p: { amount: number; currency: string; merc
   return { checkoutId: json.id as string };
 }
 
-export async function getPaymentStatus(checkoutId: string) {
+export async function getPaymentStatus(checkoutId: string, entityId?: string) {
   return oppFetch(
     "GET",
-    `/v1/checkouts/${encodeURIComponent(checkoutId)}/payment?entityId=${encodeURIComponent(env("AXCESS_ENTITY_ID"))}`,
+    `/v1/checkouts/${encodeURIComponent(checkoutId)}/payment?entityId=${encodeURIComponent(entityId || env("AXCESS_ENTITY_ID"))}`,
   );
 }
 

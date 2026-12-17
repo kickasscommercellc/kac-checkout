@@ -4,6 +4,7 @@ import { confirmReserved, abortReserved, travelDocLinks } from "../../../../lib/
 import { getPaymentStatus, classifyResultCode } from "../../../../lib/axcess";
 import { decodeOrder, encodeDocs } from "../../../../lib/order";
 import { baseUrl } from "../../../../lib/baseurl";
+import { channelFor } from "../../../../lib/vendors";
 
 /**
  * shopperResultUrl: hier komt de klant terug na iDEAL / Apple Pay / Google Pay.
@@ -40,7 +41,7 @@ export async function GET(req: Request) {
   const checkoutId = url.searchParams.get("id");
   if (!checkoutId || order.provider !== "axcess") return done("error");
 
-  const payment = await getPaymentStatus(checkoutId);
+  const payment = await getPaymentStatus(checkoutId, channelFor(order.d?.activityId).entityId);
   const outcome = classifyResultCode(payment?.result?.code ?? "");
   pm = String(payment?.paymentBrand ?? "").replace(/[^\w]/g, "").slice(0, 20);
   const paramErrors = Array.isArray(payment?.result?.parameterErrors)
