@@ -14,7 +14,7 @@ export default function BlueBay() {
         <p style={{ color: "#667", margin: "0 0 20px" }}>Pilot: all bookable products</p>
         <div style={{ background: "#fff", borderRadius: 16, boxShadow: "0 4px 20px rgba(0,0,0,.06)", overflow: "hidden" }}>
           {BLUEBAY_PRODUCTS.map(([id, title], i) => (
-            <a key={id} href={`/preview/${id}`} style={{ display: "flex", justifyContent: "space-between", padding: "16px 20px", borderTop: i ? "1px solid #eef0f4" : "none", color: "#1f2937", textDecoration: "none", fontWeight: 600 }}>
+            <a key={id} href={`/preview/bluebay/${id}`} style={{ display: "flex", justifyContent: "space-between", padding: "16px 20px", borderTop: i ? "1px solid #eef0f4" : "none", color: "#1f2937", textDecoration: "none", fontWeight: 600 }}>
               <span>{title}</span><span style={{ color: "#3451c7" }}>Open ›</span>
             </a>
           ))}
