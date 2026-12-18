@@ -274,7 +274,7 @@
 .kac-embed .pv-modal,.kac-embed .pv-allph{top:var(--vpt,0px);bottom:auto;height:var(--vph,100vh)}
 .kac-embed .pv-box{transition:transform .12s ease-out}
 .pv-embed .pv-flag{display:none}
-.pv-embed{min-height:0}.kac-embed,.kac-embed body{overflow:hidden}
+.pv-embed{min-height:0}.kac-embed{overflow:hidden}.kac-embed body{overflow:visible;min-height:100vh}
 .pv-embed-cal{padding:2px 12px 26px;background:transparent}
 /* Kalender-widget op een partnersite: geen eigen kaart, past in het blok van de partner. */
 .pv-embed-cal .pv-box{border:0;box-shadow:none;border-radius:0;background:transparent;padding:14px 6px 4px}
