@@ -70,7 +70,7 @@ export default function CheckoutForm(props: {
   const allowM = (k: string) => !props.methods || props.methods.includes(k);
   const firstM = METHODS.map(([k]) => k).find(allowM) || "ideal";
   const [mSel, setM] = useState(firstM);
-  const m = allowM(mSel) ? mSel : firstM;
+  const m = mSel;
   // Mislukte betaling: terug in de checkout met de plek nog vast.
   const [payFail, setPayFail] = useState(false);
   // "declined" = betaling geweigerd na terugkeer; "wallet" = Google/Apple Pay kon niet starten (nog vóór AxcessMS).
@@ -105,7 +105,7 @@ export default function CheckoutForm(props: {
       const sv = JSON.parse(sessionStorage.getItem("kac-ck") || "null");
       history.replaceState(null, "", location.pathname + location.search.replace(/[?&]payfail=1/, "").replace(/^&/, "?"));
       if (!sv || sv.path !== location.pathname || !sv.res || !(sv.holdUntil > Date.now() + 5000)) return;
-      setC(sv.c); setAns(sv.ans || {}); setXq(sv.xq || {}); if (sv.promo) setPromo(sv.promo); setM(sv.m && allowM(sv.m) ? sv.m : firstM);
+      setC(sv.c); setAns(sv.ans || {}); setXq(sv.xq || {}); if (sv.promo) setPromo(sv.promo); setM(sv.m || firstM);
       resRef.current = sv.res; setRes(sv.res);
       holdUntilRef.current = sv.holdUntil; setHoldUntil(sv.holdUntil);
       setHoldSecs(Math.round((sv.holdUntil - Date.now()) / 1000)); setRun((x) => x + 1);
@@ -415,7 +415,7 @@ export default function CheckoutForm(props: {
                     : <><b>{L.declined[0]}</b>{L.declined[1]}</>}</div></div>
                 </>
               )}
-              {!payFail && METHODS.filter(([k]) => allowM(k) && (k !== "applepay" || hasApplePay)).map(([k, t, s]) => (
+              {!payFail && METHODS.filter(([k]) => k !== "applepay" || hasApplePay).map(([k, t, s]) => (
                 <Fragment key={k}>
                 <div className={"ck-pm" + (m === k ? " on" : "")} onClick={() => setM(k)} role="radio" aria-checked={m === k}>
                   <span className="r" /><span>{k === "card" ? L.methodCard : t} {s && <small>{s}</small>}</span>
@@ -444,7 +444,8 @@ export default function CheckoutForm(props: {
                 </div>
               ) : (
               <>
-              {!(payFail && failKind === "wallet") && <button className="ck-pay" onClick={() => pay()} disabled={payBusy || (props.live && (!res || resState === "busy"))}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="4.5" y="10" width="15" height="11" rx="2.5" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /><circle cx="12" cy="15.5" r="1.3" /></svg>{payBusy ? L.startingPayment : payFail ? L.tryAgainAmount(fmt(shown)) : L.pay(fmt(shown))}</button>}
+              {!allowM(m) && <div className="ck-box blu"><span className="ck-boxic">i</span><div><b>{L.methodNotLive[0]}</b>{L.methodNotLive[1]}</div></div>}
+              {allowM(m) && !(payFail && failKind === "wallet") && <button className="ck-pay" onClick={() => pay()} disabled={payBusy || (props.live && (!res || resState === "busy"))}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="4.5" y="10" width="15" height="11" rx="2.5" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /><circle cx="12" cy="15.5" r="1.3" /></svg>{payBusy ? L.startingPayment : payFail ? L.tryAgainAmount(fmt(shown)) : L.pay(fmt(shown))}</button>}
               {payFail && <p className="ck-still2"><span>✓</span> {L.stillReserved} <b><Countdown until={holdUntil} /></b></p>}
               {payFail && (
                 <div className="ck-other">
