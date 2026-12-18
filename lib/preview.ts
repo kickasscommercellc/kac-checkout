@@ -2,6 +2,7 @@ import { enabledMethods } from "./methods";
 // Data voor de preview-productpagina: haalt product + beschikbaarheid live uit Bókun en zet het om naar wat de pagina toont.
 import { getActivity, getAvailability, getCheckoutOptions, reserveForExternalPayment, abortReserved, type BookingRequest } from "./bokun";
 import { t as i18n, type Lang } from "./i18n";
+import { placeFor } from "./places";
 
 export const FEE_PERCENT = Number(process.env.FEE_PERCENT || "4.5");
 
@@ -140,7 +141,7 @@ export async function loadPreview(id: number, lang: Lang = "en"): Promise<Previe
   const geo = adr?.geoPoint || sp?.geoPoint || a.googlePlace?.geoLocationCenter;
   const meeting = sp || a.googlePlace
     ? { name: decode(String(sp?.title || a.googlePlace?.name || "")).replace(/^meeting point:\s*/i, ""), address: adr ? [adr.addressLine1, adr.city].filter(Boolean).join(", ") : undefined, lat: geo?.latitude ?? geo?.lat, lng: geo?.longitude ?? geo?.lng }
-    : null;
+    : (() => { const pl = placeFor(id); return pl?.name ? { name: pl.name, address: pl.address, lat: pl.lat, lng: pl.lng } : null; })();
 
   const pricesFor = (s: any) => {
     const r = (s?.pricesByRate || []).find((p: any) => p.activityRateId === rateId) || s?.pricesByRate?.[0];
