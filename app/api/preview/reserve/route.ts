@@ -74,6 +74,8 @@ export async function POST(req: Request) {
     console.error("preview reserve", err);
     const msg = err instanceof Error ? err.message : String(err);
     const unavailable = /availab|sold|capacity|no seats|not enough/i.test(msg);
-    return NextResponse.json({ ok: false, error: unavailable ? "unavailable" : "failed" }, { status: unavailable ? 409 : 502 });
+    // Tijdelijk (Blue Bay-test): korte foutreden mee voor diagnose, zonder sleutels of URL's.
+    const detail = msg.replace(/https?:\/\/\S+/g, "").replace(/[A-Za-z0-9]{24,}/g, "…").slice(0, 300);
+    return NextResponse.json({ ok: false, error: unavailable ? "unavailable" : "failed", detail }, { status: unavailable ? 409 : 502 });
   }
 }
