@@ -80,6 +80,7 @@ export interface PreviewData {
   bring: string[];
   important: string[];
   groupSize: string | null;
+  maxPax: number | null;
   ages: string | null;
   comeBack: string | null;
   demo: string[]; // onderdelen die met voorbeeldtekst zijn gevuld omdat ze in Bókun leeg zijn
@@ -210,6 +211,7 @@ export async function loadPreview(id: number, lang: Lang = "en"): Promise<Previe
     bring: listItems(a.requirements),
     important,
     groupSize,
+    maxPax: maxPax || null,
     ages,
     comeBack,
     demo,

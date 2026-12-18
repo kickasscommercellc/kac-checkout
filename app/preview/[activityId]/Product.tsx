@@ -13,6 +13,8 @@ const I = {
   boat: <path d="M3 16l2 3h14l2-3zM6 16V11h10l2 5M9 11V8h4v3M2 21c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1" />,
   back: <path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" />,
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+  people: <><circle cx="9" cy="8" r="3.2" /><path d="M3 19a6 6 0 0 1 12 0M16 5.5a3 3 0 0 1 0 5.8M18 19a6 6 0 0 0-3-5.2" /></>,
+  cancel: <><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4M9.5 14.5l2 2 3.5-3.5" /></>,
   ticket: <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM9 12l2 2 4-4" />,
   pin: <><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></>,
   check: <path d="M5 12l5 5L20 7" />,
@@ -55,6 +57,8 @@ export default async function Product({ id, layout = "b", embed = false, shareUr
     p.durationText && { i: I.clock, t: p.durationText },
     tset.length > 1 && { i: I.boat, t: (hourly ? L.everyHour : L.departures)(tset[0], tset[tset.length - 1]) },
     lastBack && { i: I.back, t: L.returnWhenYouLike, k: p.comeBack ? "comeBack" : "" },
+    p.maxPax && { i: I.people, t: L.maxPeople(p.maxPax) },
+    p.freeCancelHours && { i: I.cancel, t: L.freeCancelFact(p.freeCancelHours) },
     { i: I.ticket, t: L.instantConfirmation },
   ].filter(Boolean) as { i: React.ReactNode; t: string; k?: string }[];
   const maps = p.meeting?.lat ? `https://www.google.com/maps/search/?api=1&query=${p.meeting.lat},${p.meeting.lng}` : p.meeting?.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.meeting.address)}` : null;
