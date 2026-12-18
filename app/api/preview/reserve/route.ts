@@ -69,7 +69,7 @@ export async function POST(req: Request) {
       vendor: process.env.VENDOR_ID || "", expiresAt: Date.now() + 28 * 60 * 1000,
       d: { activityId: String(id), title: p.title, date, startTime: slot.time, pax: Object.values(qty).reduce((a, n) => a + n, 0), meeting: p.meeting ? { name: p.meeting.name, address: p.meeting.address, lat: p.meeting.lat, lng: p.meeting.lng } : null, email, firstname: first, surname: last, country: cc, phone },
     });
-    return NextResponse.json({ ok: true, order, ref: r.confirmationCode, total: charge, currency });
+    return NextResponse.json({ ok: true, order, ref: r.confirmationCode, total: charge, currency, diag: (r as any).diag });
   } catch (err) {
     console.error("preview reserve", err);
     const msg = err instanceof Error ? err.message : String(err);

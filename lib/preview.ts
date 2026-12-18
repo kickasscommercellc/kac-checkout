@@ -382,5 +382,9 @@ export async function reservePreview(args: {
     await abortReserved(confirmationCode).catch(() => {});
     throw new Error(`Bókun gaf ${cur} i.p.v. ${currency}: zet ${currency} aan op het booking channel`);
   }
-  return { confirmationCode, total, currency: cur };
+  // Tijdelijk (diagnose tax): alle prijs/tax-velden uit Bókun.
+  const diag: Record<string, unknown> = {};
+  const walk = (o: any, path: string, d: number) => { if (!o || typeof o !== "object" || d > 4) return; for (const [k, v] of Object.entries(o)) { const pth = path ? path + "." + k : k; if (/price|tax|total|amount|fee|vat/i.test(k) && (typeof v !== "object" || v === null)) diag[pth] = v; else if (typeof v === "object") walk(v, pth, d + 1); } };
+  walk(b, "", 0);
+  return { confirmationCode, total, currency: cur, diag };
 }
