@@ -14,7 +14,7 @@ export default function Bridge() {
     let last = 0;
     const send = () => {
       // Hoogte van de inhoud zelf (niet van het kader), plus open uitklapmenu's die eronder uitsteken.
-      const els = [...Array.from(document.body.children), ...Array.from(document.querySelectorAll(".pv-drop"))] as HTMLElement[];
+      const els = [...Array.from(document.body.children), ...Array.from(document.querySelectorAll(".pv-drop, .pv-pop"))] as HTMLElement[];
       const h = Math.ceil(Math.max(0, ...els.filter((e) => e.tagName !== "SCRIPT").map((e) => e.getBoundingClientRect().bottom + window.scrollY)));
       if (h !== last) { last = h; window.parent.postMessage({ type: "kac:height", id: fid, h }, "*"); }
     };
