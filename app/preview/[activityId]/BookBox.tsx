@@ -33,7 +33,7 @@ export default function BookBox(props: { id: number; title: string; photo: strin
   const [time, setTime] = useState<string>("");
   const slot = times.find((s) => s.time === time);
   const people = Object.values(qty).reduce((a, b) => a + b, 0);
-  const total = slot ? categories.reduce((sum, c) => sum + (qty[c.id] || 0) * allIn(slot.prices[c.id] || 0), 0) : 0;
+  const total = slot ? allIn(categories.reduce((sum, c) => sum + (qty[c.id] || 0) * (slot.prices[c.id] || 0), 0)) : 0; // fee over het totaal, zoals Bókun
   const base = Math.round((total / (1 + fee / 100)) * 100) / 100;
   const [pop, setPop] = useState(false);
   const [open, setOpen] = useState<null | "pax" | "date" | "time">(null);

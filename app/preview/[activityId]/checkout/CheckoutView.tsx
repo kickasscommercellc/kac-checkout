@@ -14,7 +14,7 @@ export default async function CheckoutView({ id, q, embed = false }: { id: numbe
   const p = await loadPreview(id, lang);
   const slot = p.slots.find((s) => s.date === q.d && s.time === q.t);
   const qty: Record<number, number> = Object.fromEntries(String(q.q || "").split(",").filter(Boolean).map((x) => x.split(":").map(Number)));
-  const lines = p.categories.filter((c) => qty[c.id]).map((c) => ({ title: c.title, n: qty[c.id], sum: qty[c.id] * allIn(slot?.prices[c.id] || 0) }));
+  const lines = p.categories.filter((c) => qty[c.id]).map((c) => ({ title: c.title, n: qty[c.id], sum: allIn(qty[c.id] * (slot?.prices[c.id] || 0)) }));
   const pax = Object.values(qty).reduce((a, b) => a + (Number(b) || 0), 0);
   // Prijs per extra (all-in): per persoon = gemiddelde over de gekozen deelnemers; per stuk = vaste prijs.
   const extras: CkExtra[] = p.extras.map((e) => {
