@@ -187,6 +187,7 @@ export default function CheckoutForm(props: {
   const pay = async (pm?: string) => {
     const m = pm || mSel;
     if (expired) return;
+    if (props.live && !allowM(m)) return; // methode nog niet live (testproduct): niets starten
     if (!props.live) {
       // Preview: door naar een voorbeeld-bevestiging met de gekozen gegevens (er wordt niets geboekt of betaald).
       const pv = { a: props.promoCtx?.id, ti: props.title, d: props.promoCtx?.d, t: props.promoCtx?.t, p: props.pax, am: total, c: cur, e: c.email, f: c.first, s: c.last, m };
