@@ -75,9 +75,18 @@ export default function BookBox(props: { id: number; title: string; photo: strin
             <h4>{L.feeTitle}</h4>
             <p>{L.feeIntro}</p>
             <div className="pv-bill">
-              <div><span>{props.title.length > 28 ? L.activity : props.title}{slot && people ? ` · ${L.nPeople(people)}` : ""}</span><span>{slot && people ? money(base) : "—"}</span></div>
-              <div className="fee"><span>{L.feeLine}</span><span>{slot && people ? money(total - base) : "—"}</span></div>
-              <div className="tot"><span>{L.total}</span><span>{slot && people ? money(total) : "—"}</span></div>
+              {(() => {
+                // Nog geen tijd gekozen: rekenvoorbeeld per persoon met de vanaf-prijs.
+                const sel = !!(slot && people);
+                const tot = sel ? total : allIn((main && catPrice(main)) || 0);
+                const bs = Math.round((tot / (1 + fee / 100)) * 100) / 100;
+                const what = (props.title.length > 28 ? L.activity : props.title) + (sel ? ` · ${L.nPeople(people)}` : ` · ${L.perPerson}`);
+                return <>
+                  <div><span>{what}</span><span>{tot ? money(bs) : "—"}</span></div>
+                  <div className="fee"><span>{L.feeLine} ({fee.toLocaleString(loc)}%)</span><span>{tot ? money(tot - bs) : "—"}</span></div>
+                  <div className="tot"><span>{L.total}</span><span>{tot ? money(tot) : "—"}</span></div>
+                </>;
+              })()}
             </div>
             <h5>{L.feeWhere}</h5>
             <ol>
