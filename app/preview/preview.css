@@ -272,7 +272,7 @@
 /* Widget (iframe op partnersite): popups in het zichtbare deel van het scherm van de partner */
 .kac-embed body{background:transparent}
 .kac-embed .pv-modal,.kac-embed .pv-allph{top:var(--vpt,0px);bottom:auto;height:var(--vph,100vh)}
-.kac-embed .pv-box{transition:transform .12s ease-out}
+.kac-embed .pv-box{will-change:transform}
 .pv-embed .pv-flag{display:none}
 .pv-embed{min-height:0}.kac-embed{overflow:hidden}.kac-embed body{overflow:visible;min-height:100vh}
 .pv-embed-cal{padding:2px 12px 26px;background:transparent}

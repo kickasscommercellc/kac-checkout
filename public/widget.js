@@ -49,7 +49,9 @@
       f.contentWindow.postMessage({ type: "kac:vp", top: -r.top, h: window.innerHeight }, BASE);
     }
   }
-  window.addEventListener("scroll", viewport, { passive: true });
+  var vpQueued = false;
+  function onScroll() { if (vpQueued) return; vpQueued = true; requestAnimationFrame(function () { vpQueued = false; viewport(); }); }
+  window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", viewport);
 
   // Checkout als venster over de site van de partner.
