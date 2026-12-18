@@ -445,7 +445,7 @@ export default function CheckoutForm(props: {
                 </div>
               ) : (
               <>
-              {!allowM(m) && <div className="ck-box blu"><span className="ck-boxic">i</span><div><b>{L.methodNotLive[0]}</b>{L.methodNotLive[1]}</div></div>}
+              {!allowM(m) && <div className="ck-box red"><span className="ck-boxic">✕</span><div><b>{L.methodNotLive[0]}</b>{L.methodNotLive[1]}</div></div>}
               {allowM(m) && !(payFail && failKind === "wallet") && <button className="ck-pay" onClick={() => pay()} disabled={payBusy || (props.live && (!res || resState === "busy"))}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="4.5" y="10" width="15" height="11" rx="2.5" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /><circle cx="12" cy="15.5" r="1.3" /></svg>{payBusy ? L.startingPayment : payFail ? L.tryAgainAmount(fmt(shown)) : L.pay(fmt(shown))}</button>}
               {payFail && <p className="ck-still2"><span>✓</span> {L.stillReserved} <b><Countdown until={holdUntil} /></b></p>}
               {payFail && (
