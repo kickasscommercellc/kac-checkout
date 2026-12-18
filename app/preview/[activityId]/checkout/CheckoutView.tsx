@@ -26,7 +26,9 @@ export default async function CheckoutView({ id, q, embed = false }: { id: numbe
   }).filter((e) => e.included || e.unit > 0);
   const questions = await loadQuestions(id, p.rateId, q.d, slot?.startTimeId, qty, lang);
   const when = q.d ? new Date(q.d + "T12:00:00") : null;
-  const cancelBy = when && q.t && p.freeCancelHours ? new Date(new Date(`${q.d}T${q.t}:00`).getTime() - p.freeCancelHours * 3600e3) : null;
+  const cancelByRaw = when && q.t && p.freeCancelHours ? new Date(new Date(`${q.d}T${q.t}:00`).getTime() - p.freeCancelHours * 3600e3) : null;
+  // Termijn al verstreken: geen "gratis annuleren" meer tonen.
+  const cancelBy = cancelByRaw && cancelByRaw.getTime() > Date.now() ? cancelByRaw : null;
   const fmt = (dt: Date, o: Intl.DateTimeFormatOptions) => dt.toLocaleDateString(LOCALE[lang], o);
   // Telefoon: landen met kengetal; standaardland = land van de bezoeker (Vercel), anders VS.
   const known = new Set(getCountries() as string[]);
