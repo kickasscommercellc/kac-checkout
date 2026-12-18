@@ -181,7 +181,8 @@ export async function loadPreview(id: number, lang: Lang = "en"): Promise<Previe
   const mainPrices = slots.map((s) => s.prices[mainCat]).filter((n) => n > 0);
 
   // Preview: lege Bókun-velden tijdelijk vullen met voorbeeldtekst (gemarkeerd), zodat de klant het volledige ontwerp ziet.
-  const fill = process.env.PREVIEW_DEMO_FILL !== "0";
+  // Voorbeeldteksten (watertaxi) alleen voor de Caribe-demo, niet voor andere aanbieders.
+  const fill = process.env.PREVIEW_DEMO_FILL !== "0" && id === 1167909;
   const demo: string[] = [];
   const orDemo = <T,>(v: T, empty: boolean, key: string, example: T): T => (empty && fill ? (demo.push(key), example) : v);
   const included = orDemo(listItems(a.included), !listItems(a.included).length, "included", L.demoIncluded);
