@@ -1,5 +1,6 @@
 import Script from "next/script";
 import { BLUEBAY_PRODUCTS, LIVE_TEST } from "@/lib/preview";
+import Messages from "./Messages";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Blue Bay Bonaire — booking widget demo", robots: { index: false, follow: false } };
@@ -39,6 +40,7 @@ export default async function Demo({ searchParams }: { searchParams: Promise<{ i
           <div className="kacWidget" data-src={`https://checkout.kickasscommerce.com/w/preview/${view === "product" ? "experience" : "experience-calendar"}/${id}`} data-lang="en" />
         </div>
       </div>
+      <Messages />
       <Script src="/widget.js" strategy="afterInteractive" />
     </div>
   );
