@@ -61,7 +61,7 @@ function listItems(html: unknown): string[] {
 
 export interface PreviewSlot { date: string; time: string; startTimeId?: number; available: number; prices: Record<number, number>; extraPrices?: Record<number, { perCategory: Record<number, number>; perUnit: number | null }> }
 export interface PreviewExtra { id: number; title: string; information: string; perPerson: boolean; maxPerBooking: number; included: boolean; required: boolean }
-export interface PreviewQuestion { scope?: "main" | "activity"; id: string; label: string; help?: string; placeholder?: string; required: boolean; type: string; options?: { label: string; value: string }[]; multiple?: boolean }
+export interface PreviewQuestion { scope?: "main" | "activity" | "passenger" | "pdetail"; id: string; label: string; help?: string; placeholder?: string; required: boolean; type: string; options?: { label: string; value: string }[]; multiple?: boolean }
 export interface PreviewData {
   id: number;
   title: string;
@@ -227,6 +227,8 @@ export const PRIVACY_URL = process.env.PRIVACY_URL || "https://www.kickasscommer
  * Bron: Bókun checkout options voor dit tijdslot en deze deelnemers. Standaard contactvelden (naam, e-mail, telefoon) worden overgeslagen.
  */
 const STANDARD_FIELDS = new Set(["firstName", "lastName", "email", "phoneNumber"]);
+const PASSENGER_NAME = new Set(["firstName", "lastName"]);
+
 export async function loadQuestions(id: number, rateId: number | null, date: string, startTimeId: number | undefined, qty: Record<number, number>, lang: Lang = "en"): Promise<PreviewQuestion[]> {
   if (!date) return [];
   const passengers = Object.entries(qty).flatMap(([cat, n]) => Array.from({ length: Number(n) || 0 }, () => ({ pricingCategoryId: Number(cat) })));
@@ -241,12 +243,15 @@ export async function loadQuestions(id: number, rateId: number | null, date: str
       // Nieuwsbrief-vraag van Bókun overslaan: die staat al als schakelaar bij de contactgegevens.
       ...(qs.mainContactDetails || []).filter((q: any) => !STANDARD_FIELDS.has(q.questionId) && !/newsletter|news and offers|marketing/i.test(`${q.questionId} ${q.label}`)).map((q: any) => ({ ...q, _scope: "main" })),
       ...(ab.questions || []).map((q: any) => ({ ...q, _scope: "activity" })),
+      // Vragen per passagier: één keer vragen en voor alle passagiers invullen. Naam per passagier vullen we zelf met de contactpersoon.
+      ...((ab.passengers || [])[0]?.questions || []).map((q: any) => ({ ...q, _scope: "passenger" })),
+      ...((ab.passengers || [])[0]?.passengerDetails || []).filter((q: any) => !PASSENGER_NAME.has(q.questionId)).map((q: any) => ({ ...q, _scope: "pdetail" })),
     ];
     const seen = new Set<string>();
     return raw
       .filter((q) => q?.questionId && !seen.has(q.questionId) && seen.add(q.questionId))
       .map((q) => ({
-        scope: q._scope as "main" | "activity",
+        scope: q._scope as "main" | "activity" | "passenger" | "pdetail",
         id: String(q.questionId),
         label: decode(String(q.label || q.title || q.questionId)),
         help: q.help ? decode(String(q.help)) : undefined,
@@ -328,7 +333,7 @@ export async function reservePreview(args: {
   id: number; rateId: number | null; date: string; startTimeId?: number; qty: Record<number, number>;
   extras: { id: number; perPerson: boolean; n: number }[]; promoCode?: string;
   contact: { first: string; last: string; email: string; phone: string };
-  answers: { scope: "main" | "activity"; id: string; value: string }[];
+  answers: { scope: "main" | "activity" | "passenger" | "pdetail"; id: string; value: string }[];
   currency?: "USD" | "EUR";
   lang?: Lang;
 }) {
@@ -345,7 +350,15 @@ export async function reservePreview(args: {
     ],
     activityBookings: [{
       activityId: id, ...(rateId ? { rateId } : {}), ...(startTimeId ? { startTimeId } : {}), date,
-      passengers: passengersFor(qty, extras),
+      passengers: passengersFor(qty, extras).map((p) => ({
+        ...p,
+        passengerDetails: [
+          { questionId: "firstName", values: [contact.first] },
+          { questionId: "lastName", values: [contact.last] },
+          ...answers.filter((a) => a.scope === "pdetail" && a.value.trim()).map((a) => ({ questionId: a.id, values: val(a) })),
+        ],
+        answers: answers.filter((a) => a.scope === "passenger" && a.value.trim()).map((a) => ({ questionId: a.id, values: val(a) })),
+      })),
       answers: answers.filter((a) => a.scope === "activity" && a.value.trim()).map((a) => ({ questionId: a.id, values: val(a) })),
     }],
     ...(promoCode ? { promoCode } : {}),
