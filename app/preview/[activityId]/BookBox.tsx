@@ -24,7 +24,7 @@ export default function BookBox(props: { id: number; title: string; photo: strin
   const lang = props.lang || "en";
   const L = tr(lang);
   const loc = LOCALE[lang];
-  const allIn = (p: number) => Math.round(p * 100) / 100; // fee zit al in de Bókun-prijs (tax)
+  const allIn = (p: number) => Math.round(p * (1 + fee / 100) * 100) / 100; // Bókun-prijs + service & transaction fee (tax excluded)
   const main = categories.find((c) => c.isDefault) || categories[0];
   const [qty, setQty] = useState<Record<number, number>>(main ? { [main.id]: 2 } : {});
   const dates = useMemo(() => [...new Set(slots.map((s) => s.date))].sort(), [slots]);

@@ -55,7 +55,7 @@ export async function POST(req: Request) {
     const r = await reservePreview({ id, rateId: p.rateId, date, startTimeId: slot.startTimeId, qty, extras, promoCode, contact: { first, last, email, phone }, answers, currency: "USD", lang });
     // Klant betaalt all-in (Bókun-bedrag + fee); in Bókun wordt het Bókun-bedrag bevestigd (keuze A).
     // De checkout telt all-in per persoon op; scheelt dat een paar cent met all-in over het totaal, dan geldt het getoonde bedrag.
-    const allin = allIn(r.total);
+    const allin = Math.round(r.total * 100) / 100; // Bókun totalDue, fee zit er al in
     const shown = Number(b.shown);
     const usdCharge = Number.isFinite(shown) && Math.abs(shown - allin) <= 0.05 ? Math.round(shown * 100) / 100 : allin;
     const currency = b.currency === "EUR" ? "EUR" : "USD";
@@ -69,7 +69,7 @@ export async function POST(req: Request) {
       vendor: process.env.VENDOR_ID || "", expiresAt: Date.now() + 28 * 60 * 1000,
       d: { activityId: String(id), title: p.title, date, startTime: slot.time, pax: Object.values(qty).reduce((a, n) => a + n, 0), meeting: p.meeting ? { name: p.meeting.name, address: p.meeting.address, lat: p.meeting.lat, lng: p.meeting.lng } : null, email, firstname: first, surname: last, country: cc, phone },
     });
-    return NextResponse.json({ ok: true, order, ref: r.confirmationCode, total: charge, currency, diag: (r as any).diag });
+    return NextResponse.json({ ok: true, order, ref: r.confirmationCode, total: charge, currency });
   } catch (err) {
     console.error("preview reserve", err);
     const msg = err instanceof Error ? err.message : String(err);

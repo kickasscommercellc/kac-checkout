@@ -7,12 +7,13 @@ import { placeFor } from "./places";
 export const FEE_PERCENT = Number(process.env.FEE_PERCENT || "4.5");
 
 /**
- * Prijs die de klant betaalt. De service & transaction fee zit al in de Bókun-prijs
- * (als tax per aanbieder ingesteld in Bókun), dus hier komt niets meer bij.
+ * Prijs die de klant betaalt: Bókun-prijs plus de service & transaction fee
+ * (in Bókun ingesteld als tax "excluded"; bij het boeken rekent Bókun die erbij: totalDue).
  * FEE_PERCENT gebruiken we alleen om in de uitleg het fee-deel te tonen.
  */
 export function allIn(price: number): number {
-  return Math.round(price * 100) / 100;
+  // Bókun-prijzen zijn zonder de service & transaction fee (tax "excluded", 4,5%); Bókun telt die er bij het boeken bij op.
+  return Math.round(price * (1 + FEE_PERCENT / 100) * 100) / 100;
 }
 
 /** Pilot Blue Bay Bonaire: verkoopbare producten (de "Fill in availability"-producten zijn de agenda's achter de combo's). */
@@ -373,7 +374,8 @@ export async function reservePreview(args: {
   };
   const { confirmationCode, raw } = await reserveForExternalPayment(booking, 0, currency, (args.lang || "en").toUpperCase());
   const b = raw?.booking ?? raw;
-  const total = Number(b?.totalPrice);
+  // Te betalen = totalDue (incl. de excluded tax / fee), niet totalPrice (zonder fee).
+  const total = Number(b?.totalDue ?? b?.invoice?.totalDueAsMoney?.amount ?? b?.totalPrice);
   if (!Number.isFinite(total) || total < 0) {
     await abortReserved(confirmationCode).catch(() => {});
     throw new Error("Geen totaalbedrag in Bókun-response");
@@ -383,9 +385,5 @@ export async function reservePreview(args: {
     await abortReserved(confirmationCode).catch(() => {});
     throw new Error(`Bókun gaf ${cur} i.p.v. ${currency}: zet ${currency} aan op het booking channel`);
   }
-  // Tijdelijk (diagnose tax): alle prijs/tax-velden uit Bókun.
-  const diag: Record<string, unknown> = {};
-  const walk = (o: any, path: string, d: number) => { if (!o || typeof o !== "object" || d > 4) return; for (const [k, v] of Object.entries(o)) { const pth = path ? path + "." + k : k; if (/price|tax|total|amount|fee|vat/i.test(k) && (typeof v !== "object" || v === null)) diag[pth] = v; else if (typeof v === "object") walk(v, pth, d + 1); } };
-  walk(b, "", 0);
-  return { confirmationCode, total, currency: cur, diag };
+  return { confirmationCode, total, currency: cur };
 }
