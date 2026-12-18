@@ -61,7 +61,7 @@ function listItems(html: unknown): string[] {
 
 export interface PreviewSlot { date: string; time: string; startTimeId?: number; available: number; prices: Record<number, number>; extraPrices?: Record<number, { perCategory: Record<number, number>; perUnit: number | null }> }
 export interface PreviewExtra { id: number; title: string; information: string; perPerson: boolean; maxPerBooking: number; included: boolean; required: boolean }
-export interface PreviewQuestion { scope?: "main" | "activity" | "passenger" | "pdetail"; id: string; label: string; help?: string; placeholder?: string; required: boolean; type: string; options?: { label: string; value: string }[]; multiple?: boolean }
+export interface PreviewQuestion { alias?: { scope: "main" | "activity" | "passenger" | "pdetail"; id: string }[]; scope?: "main" | "activity" | "passenger" | "pdetail"; id: string; label: string; help?: string; placeholder?: string; required: boolean; type: string; options?: { label: string; value: string }[]; multiple?: boolean }
 export interface PreviewData {
   id: number;
   title: string;
@@ -260,7 +260,13 @@ export async function loadQuestions(id: number, rateId: number | null, date: str
         type: String(q.dataType || (q.selectFromOptions ? "OPTIONS" : "SHORT_TEXT")).toUpperCase(),
         options: (q.answerOptions || []).map((o: any) => ({ label: decode(String(o.label ?? o.value)), value: String(o.value ?? o.label) })),
         multiple: !!q.selectMultiple,
-      }));
+      }))
+      // Zelfde vraag op twee niveaus (bv. boeking én passagier): één keer tonen, antwoord voor beide gebruiken.
+      .reduce((list: PreviewQuestion[], q: PreviewQuestion) => {
+        const twin = list.find((x) => x.label.trim().toLowerCase() === q.label.trim().toLowerCase() && x.type === q.type);
+        if (twin) { twin.alias = [...(twin.alias || []), { scope: q.scope!, id: q.id }]; twin.required = twin.required || q.required; return list; }
+        return [...list, q];
+      }, []);
   } catch {
     return [];
   }

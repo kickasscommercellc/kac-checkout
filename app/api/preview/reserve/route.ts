@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     // Alleen antwoorden op vragen die Bókun voor dit slot echt stelt.
     const qs = await loadQuestions(id, p.rateId, date, slot.startTimeId, qty);
     const given: Record<string, string> = b.answers || {};
-    const answers = qs.map((q) => ({ scope: (q.scope || "activity") as "main" | "activity" | "passenger" | "pdetail", id: q.id, value: String(given[q.id] ?? "").slice(0, 2000) }));
+    const answers = qs.flatMap((q) => { const value = String(given[q.id] ?? "").slice(0, 2000); return [{ scope: (q.scope || "activity") as "main" | "activity" | "passenger" | "pdetail", id: q.id, value }, ...(q.alias || []).map((x) => ({ ...x, value }))]; });
     if (qs.some((q) => q.required && !String(given[q.id] ?? "").trim())) return NextResponse.json({ ok: false, error: "questions" }, { status: 400 });
     const code = String(b.promo || "").trim().slice(0, 40);
     const promoCode = code && /^[\w-]+$/.test(code) ? code : undefined;
