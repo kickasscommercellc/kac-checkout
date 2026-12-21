@@ -6,6 +6,7 @@ import { baseUrl } from "../../../../lib/baseurl";
 import { env } from "../../../../lib/env";
 import { channelFor } from "../../../../lib/vendors";
 import { methodsFor } from "../../../../lib/preview";
+import { stripeEnabled, stripeMode, createIdealSession } from "../../../../lib/stripe";
 
 /**
  * Stap 5: betaling klaarzetten bij AxcessMS (Repayd via ACI) voor een plek die al in Bókun vastgehouden wordt.
@@ -26,6 +27,24 @@ export async function POST(req: Request) {
   const ch = channelFor(d.activityId);
   if (!methodsFor(d.activityId).includes(method)) return NextResponse.json({ ok: false, error: "method" }, { status: 400 });
   const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || null;
+  const ret0 = typeof b.ret === "string" && /^\/(preview|embed)\/\d+\/checkout(\?|$)/.test(b.ret) ? b.ret.slice(0, 1500) : "";
+  const back0 = typeof b.back === "string" && /^https?:\/\//.test(b.back) ? b.back.slice(0, 500) : "";
+  const lang0 = ["nl", "de"].includes(b.lang) ? String(b.lang) : "";
+  // iDEAL via Stripe (zolang Repayd iDEAL nog niet heeft).
+  if (method === "ideal" && stripeEnabled()) {
+    try {
+      const q = `order=${encodeURIComponent(String(b.order))}${back0 ? `&back=${encodeURIComponent(back0)}` : ""}${ret0 ? `&ret=${encodeURIComponent(ret0)}` : ""}${lang0 ? `&lang=${lang0}` : ""}`;
+      const base = `${baseUrl(req)}/api/stripe/result?${q}&sid={CHECKOUT_SESSION_ID}`;
+      const s = await createIdealSession({
+        amount: order.amount, currency: order.currency, ref: order.confirmationCode, title: d.title || "", email: d.email,
+        successUrl: base, cancelUrl: base + "&cancel=1", lang: lang0,
+      });
+      return NextResponse.json({ ok: true, mode: stripeMode(), amount: order.amount, currency: order.currency, redirect: s.url, scriptUrl: "", brands: "", shopperResultUrl: "" });
+    } catch (err) {
+      console.error("stripe ideal", err);
+      return NextResponse.json({ ok: false, error: "failed" }, { status: 502 });
+    }
+  }
   try {
     const { checkoutId } = await createCheckout({
       amount: order.amount, currency: order.currency, merchantTransactionId: order.confirmationCode, method, entityId: ch.entityId,

@@ -9,6 +9,7 @@ export function enabledMethods(): PayMethod[] {
   const raw = process.env.PAYMENT_METHODS;
   if (!raw) return ALL;
   const set = raw.split(",").map((x) => x.trim().toLowerCase());
+  if (process.env.STRIPE_SECRET_KEY) set.push("ideal"); // iDEAL via Stripe
   const list = ALL.filter((m) => set.includes(m));
   return list.length ? list : ["card"];
 }

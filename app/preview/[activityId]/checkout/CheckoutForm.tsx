@@ -176,7 +176,7 @@ export default function CheckoutForm(props: {
     setTimeout(() => document.getElementById("ck-" + steps[steps.indexOf(step) + 1])?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   };
   // Stap 5: betaling bij AxcessMS klaarzetten. iDEAL en wallets in EUR, kaart in USD: zo nodig eerst in die valuta opnieuw reserveren.
-  const [payW, setPayW] = useState<null | { scriptUrl: string; brands: string; shopperResultUrl: string; entityId?: string; mode: string; method: string }>(null);
+  const [payW, setPayW] = useState<null | { redirect?: string; scriptUrl: string; brands: string; shopperResultUrl: string; entityId?: string; mode: string; method: string }>(null);
   const [payBusy, setPayBusy] = useState(false);
   const walletFail = () => {
     try { (window as any).wpwl?.unload?.(); } catch { /* */ }
@@ -231,7 +231,7 @@ export default function CheckoutForm(props: {
     // eslint-disable-next-line
   }, [m, open, res, payFail, expired, payW]);
   useEffect(() => {
-    if (!payW) return;
+    if (!payW || payW.redirect) return;
     const w = window as any;
     w.wpwlOptions = payW.method === "card"
       ? {
@@ -427,7 +427,9 @@ export default function CheckoutForm(props: {
                     {payBusy && !payW && <div className="ck-aci-load">{L.loadingPayment}</div>}
                     {payW && payW.method === k && <>
                       {payW.mode === "test" && <div className="ck-testmode">{L.testMode}</div>}
-                      <form action={payW.shopperResultUrl} className="paymentWidgets" data-brands={payW.brands} target={typeof window !== "undefined" && window.top !== window && k !== "card" ? "_top" : undefined}></form>
+                      {payW.redirect
+                        ? <a href={payW.redirect} target={typeof window !== "undefined" && window.top !== window ? "_top" : undefined} role="button" className="ck-pay ck-paybtn" style={{ textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="4.5" y="10" width="15" height="11" rx="2.5" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /><circle cx="12" cy="15.5" r="1.3" /></svg>{L.pay(fmt(shown))}</a>
+                        : <form action={payW.shopperResultUrl} className="paymentWidgets" data-brands={payW.brands} target={typeof window !== "undefined" && window.top !== window && k !== "card" ? "_top" : undefined}></form>}
                       {k === "ideal" && <p className="ck-aci-note ck-aci-under">{L.idealNote}</p>}
                       {(k === "applepay" || k === "googlepay") && <p className="ck-aci-note ck-aci-under">{L.walletNote}</p>}
                     </>}
