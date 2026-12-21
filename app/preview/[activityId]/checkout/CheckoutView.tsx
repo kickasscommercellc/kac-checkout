@@ -1,4 +1,5 @@
 import { loadPreview, loadQuestions, reserveEnabled, methodsFor, allIn, TERMS_URL, PRIVACY_URL } from "../../../../lib/preview";
+import { channelFor } from "../../../../lib/vendors";
 import CloseLink from "./CloseLink";
 import { countryList, TOP_COUNTRIES } from "../../../../lib/countries";
 import { getCountries, getCountryCallingCode } from "libphonenumber-js";
@@ -43,7 +44,7 @@ export default async function CheckoutView({ id, q, embed = false }: { id: numbe
       {!reserveEnabled(id, q.reserve) && <div className="pv-flag">{L.previewFlag}</div>}
       {!embed && <SiteHeader id={id} />}
       <CheckoutForm
-        terms={TERMS_URL} privacy={PRIVACY_URL} cancelText={p.cancelText}
+        terms={TERMS_URL} privacy={PRIVACY_URL} cancelText={p.cancelText} statement={channelFor(id).descriptor}
         title={p.title} photo={p.photos[0]?.thumb} meeting={p.meeting?.name || undefined}
         whenText={when ? `${fmt(when, { weekday: "short", month: "short", day: "numeric", year: "numeric" })} · ${q.t}` : undefined}
         cancelByText={cancelBy ? L.cancelBy(cancelBy.toTimeString().slice(0, 5), fmt(cancelBy, { weekday: "short", month: "short", day: "numeric" })) : undefined}

@@ -14,6 +14,7 @@ export function enabledMethods(): PayMethod[] {
 }
 
 /** Wat de klant op zijn afschrift ziet (vaste descriptor, per betaling aanpassen kan niet). */
-// Repayd (Melanie, dec 2026): nieuwe descriptor "Trpts.me*KickAss", nooit meer met 6193. Een oude waarde met 6193 in Vercel negeren we.
+// Repayd (Melanie, 21 dec 2026): één descriptor voor alle partners: "rpy.me/KickAssCommerce" (max 22 tekens).
+// Oude waardes in Vercel (met 6193 of trpts) negeren we.
 const RAW_DESCRIPTOR = (process.env.STATEMENT_DESCRIPTOR || "").trim();
-export const STATEMENT_NAME = RAW_DESCRIPTOR && !/6193/.test(RAW_DESCRIPTOR) ? RAW_DESCRIPTOR : "Trpts.me*KickAss";
+export const STATEMENT_NAME = RAW_DESCRIPTOR && !/6193|trpts/i.test(RAW_DESCRIPTOR) ? RAW_DESCRIPTOR : "rpy.me/KickAssCommerce";
