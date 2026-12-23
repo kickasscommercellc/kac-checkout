@@ -322,7 +322,7 @@ function passengersFor(qty: Record<number, number>, extras: { id: number; perPer
 
 /** Echte reservering aan of uit voor dit product (Vercel: RESERVE_ACTIVITY_IDS). ?reserve=1 zet het aan om te testen. */
 /** Live testproducten met hun betaalmethodes (Blue Bay pilot: Test Tour 1, alleen kaart). */
-export const LIVE_TEST: Record<number, string[]> = Object.fromEntries(BLUEBAY_PRODUCTS.map(([id]) => [id, id === 1387091 && process.env.STRIPE_SECRET_KEY ? ["card", "ideal"] : ["card"]]));
+export const LIVE_TEST: Record<number, string[]> = Object.fromEntries(BLUEBAY_PRODUCTS.map(([id]) => [id, id === 1387091 ? ["card", "googlepay", ...(process.env.STRIPE_SECRET_KEY ? ["ideal"] : [])] : ["card"]]));
 
 /** Betaalmethodes voor dit product: testproduct → vaste lijst, anders PAYMENT_METHODS. */
 export function methodsFor(id: number | string | undefined): string[] {

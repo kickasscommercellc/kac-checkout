@@ -1,6 +1,6 @@
 /**
  * Welke betaalmethodes aan staan. In Vercel: PAYMENT_METHODS="card,applepay,googlepay,ideal" (komma-gescheiden).
- * Live voorlopig zonder iDEAL (nog niet actief bij de bank) en zonder Google Pay (wacht op goedkeuring Google).
+ * Google Pay is goedgekeurd door Google (23 dec 2026). iDEAL loopt via Stripe (STRIPE_SECRET_KEY).
  */
 export type PayMethod = "card" | "ideal" | "applepay" | "googlepay";
 const ALL: PayMethod[] = ["card", "applepay", "googlepay", "ideal"];
