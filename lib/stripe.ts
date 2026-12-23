@@ -47,3 +47,32 @@ export async function createIdealSession(a: {
 export async function getSession(id: string) {
   return call(`/checkout/sessions/${encodeURIComponent(id)}`);
 }
+
+/**
+ * Direct naar de bank (zonder Stripe-tussenscherm): PaymentIntent met iDEAL, meteen bevestigen,
+ * en de gast doorsturen naar next_action.redirect_to_url. Sleutel heeft "PaymentIntents: Write" nodig.
+ */
+export async function createIdealIntent(a: {
+  amount: number; currency: string; ref: string; title: string; email?: string; name?: string; returnUrl: string;
+}): Promise<{ id: string; url: string }> {
+  const body: Record<string, string> = {
+    amount: String(Math.round(a.amount * 100)),
+    currency: a.currency.toLowerCase(),
+    "payment_method_types[0]": "ideal",
+    "payment_method_data[type]": "ideal",
+    "payment_method_data[billing_details][name]": (a.name || "Guest").slice(0, 200),
+    confirm: "true",
+    return_url: a.returnUrl,
+    description: `Booking ${a.ref}${a.title ? ` · ${a.title}` : ""}`.slice(0, 1000),
+    "metadata[booking]": a.ref,
+  };
+  if (a.email) { body["payment_method_data[billing_details][email]"] = a.email; body.receipt_email = a.email; }
+  const pi = await call("/payment_intents", { method: "POST", body });
+  const url = pi?.next_action?.redirect_to_url?.url;
+  if (!url) throw new Error(`Stripe: geen bank-redirect (status ${pi?.status})`);
+  return { id: pi.id, url };
+}
+
+export async function getIntent(id: string) {
+  return call(`/payment_intents/${encodeURIComponent(id)}`);
+}

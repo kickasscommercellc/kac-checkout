@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { confirmReserved, abortReserved, travelDocLinks } from "../../../../lib/bokun";
 import { decodeOrder, encodeDocs } from "../../../../lib/order";
 import { baseUrl } from "../../../../lib/baseurl";
-import { getSession } from "../../../../lib/stripe";
+import { getSession, getIntent } from "../../../../lib/stripe";
 
 /**
  * Terugkomst na iDEAL via Stripe. We vertrouwen de redirect niet: we vragen de sessie zelf op bij Stripe,
@@ -26,12 +26,24 @@ export async function GET(req: Request) {
   let order;
   try { order = decodeOrder(token); } catch { return done("expired"); }
   const sid = url.searchParams.get("sid");
-  if (!sid) return done("error");
+  const piId = url.searchParams.get("payment_intent");
+  if (!sid && !piId) return done("error");
 
   let s: any;
-  try { s = await getSession(sid); } catch (err) { reason = String(err); return done("error"); }
+  try {
+    if (piId) {
+      // Direct-naar-bank: PaymentIntent omzetten naar dezelfde vorm als een Checkout Session.
+      const pi: any = await getIntent(piId);
+      s = {
+        client_reference_id: pi?.metadata?.booking,
+        payment_status: pi?.status === "succeeded" ? "paid" : "unpaid",
+        status: pi?.status === "succeeded" ? "complete" : pi?.status === "processing" ? "processing" : pi?.status === "canceled" ? "expired" : "open",
+        amount_total: pi?.amount, currency: pi?.currency, payment_intent: pi?.id,
+      };
+    } else s = await getSession(sid!);
+  } catch (err) { reason = String(err); return done("error"); }
   reason = `stripe ${s?.status}/${s?.payment_status}`;
-  console.log("Stripe iDEAL resultaat", { sid, status: s?.status, paid: s?.payment_status, amount: s?.amount_total, currency: s?.currency, ref: s?.client_reference_id });
+  console.log("Stripe iDEAL resultaat", { sid, piId, status: s?.status, paid: s?.payment_status, amount: s?.amount_total, currency: s?.currency, ref: s?.client_reference_id });
 
   if (s?.client_reference_id !== order.confirmationCode) return done("error");
 
@@ -47,7 +59,7 @@ export async function GET(req: Request) {
   }
 
   if (Number(s.amount_total) !== Math.round(order.amount * 100) || String(s.currency).toUpperCase() !== order.currency) {
-    await alertOps("Bedrag wijkt af (Stripe iDEAL): niet bevestigd in Bókun", { boeking: order.confirmationCode, verwacht: `${order.amount} ${order.currency}`, betaald: `${s.amount_total / 100} ${s.currency}`, stripe: sid });
+    await alertOps("Bedrag wijkt af (Stripe iDEAL): niet bevestigd in Bókun", { boeking: order.confirmationCode, verwacht: `${order.amount} ${order.currency}`, betaald: `${s.amount_total / 100} ${s.currency}`, stripe: piId || sid });
     return done("error");
   }
 
@@ -55,13 +67,13 @@ export async function GET(req: Request) {
     const confirmed = await confirmReserved(order.confirmationCode, {
       amount: order.bokunAmount ?? order.amount,
       currency: order.bokunCurrency ?? order.currency,
-      transactionId: `STR-${s.payment_intent || sid}`,
+      transactionId: `STR-${s.payment_intent || piId || sid}`,
       cardBrand: "IDEAL",
     });
     const links = travelDocLinks(confirmed);
     if (links.tickets.length || links.invoice) docs = encodeDocs({ code: order.confirmationCode, ...links });
   } catch (err) {
-    await alertOps("Betaald (Stripe iDEAL) maar NIET bevestigd in Bókun – direct opvolgen", { boeking: order.confirmationCode, bedrag: `${order.amount} ${order.currency}`, stripe: sid, fout: String(err) });
+    await alertOps("Betaald (Stripe iDEAL) maar NIET bevestigd in Bókun – direct opvolgen", { boeking: order.confirmationCode, bedrag: `${order.amount} ${order.currency}`, stripe: piId || sid, fout: String(err) });
     return done("attention", order.confirmationCode);
   }
   return done("success", order.confirmationCode);

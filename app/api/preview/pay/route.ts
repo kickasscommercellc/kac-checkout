@@ -6,7 +6,7 @@ import { baseUrl } from "../../../../lib/baseurl";
 import { env } from "../../../../lib/env";
 import { channelFor } from "../../../../lib/vendors";
 import { methodsFor } from "../../../../lib/preview";
-import { stripeEnabled, stripeMode, createIdealSession } from "../../../../lib/stripe";
+import { stripeEnabled, stripeMode, createIdealSession, createIdealIntent } from "../../../../lib/stripe";
 
 /**
  * Stap 5: betaling klaarzetten bij AxcessMS (Repayd via ACI) voor een plek die al in Bókun vastgehouden wordt.
@@ -35,6 +35,14 @@ export async function POST(req: Request) {
     try {
       const q = `order=${encodeURIComponent(String(b.order))}${back0 ? `&back=${encodeURIComponent(back0)}` : ""}${ret0 ? `&ret=${encodeURIComponent(ret0)}` : ""}${lang0 ? `&lang=${lang0}` : ""}`;
       const base = `${baseUrl(req)}/api/stripe/result?${q}&sid={CHECKOUT_SESSION_ID}`;
+      // Eerst direct naar de bank; lukt dat niet (bv. sleutel mist PaymentIntents-recht), dan via Stripe Checkout.
+      try {
+        const pi = await createIdealIntent({
+          amount: order.amount, currency: order.currency, ref: order.confirmationCode, title: d.title || "", email: d.email,
+          name: [d.firstname, d.surname].filter(Boolean).join(" "), returnUrl: `${baseUrl(req)}/api/stripe/result?${q}`,
+        });
+        return NextResponse.json({ ok: true, mode: stripeMode(), amount: order.amount, currency: order.currency, redirect: pi.url, scriptUrl: "", brands: "", shopperResultUrl: "" });
+      } catch (e) { console.warn("stripe ideal direct mislukt, val terug op Checkout", String(e)); }
       const s = await createIdealSession({
         amount: order.amount, currency: order.currency, ref: order.confirmationCode, title: d.title || "", email: d.email,
         successUrl: base, cancelUrl: base + "&cancel=1", lang: lang0,
