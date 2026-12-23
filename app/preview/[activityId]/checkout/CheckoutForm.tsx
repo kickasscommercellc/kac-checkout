@@ -255,7 +255,15 @@ export default function CheckoutForm(props: {
           },
         }
       : payW.method === "googlepay"
-      ? { style: "plain", locale: lang, googlePay: { merchantId: "BCR2DN6D6KIORMLK", gatewayMerchantId: payW.entityId, merchantName: "Kick Ass Commerce", allowedAuthMethods: ["PAN_ONLY", "CRYPTOGRAM_3DS"], allowedCardNetworks: ["VISA", "MASTERCARD", "DISCOVER"] } }
+      ? {
+          style: "plain", locale: lang,
+          // Volgens AxcessMS (Dan, 23 dec 2026): GOOGLEPAY in data-brands + deze opties in het verzoek.
+          googlePay: {
+            merchantId: "BCR2DN6D6KIORMLK", gatewayMerchantId: payW.entityId, merchantName: "Kick Ass Commerce",
+            allowedAuthMethods: ["PAN_ONLY", "CRYPTOGRAM_3DS"], allowedCardNetworks: ["VISA", "MASTERCARD", "DISCOVER"],
+            emailRequired: true, billingAddressRequired: true, billingAddressParameters: { format: "FULL", phoneNumberRequired: true },
+          },
+        }
       : {
           style: "plain", locale: lang,
           // iDEAL: zelfde knop als bij de kaart (blauw, slotje, "Pay €…").
@@ -266,7 +274,14 @@ export default function CheckoutForm(props: {
     const wallet = payW.method === "googlepay" || payW.method === "applepay";
     // Google/Apple Pay weigert of start niet: zelfde foutmelding als bij een geweigerde betaling.
     if (wallet) w.wpwlOptions.onError = (e: any) => { if (!/cancel/i.test(String(e?.event || e?.message || ""))) walletFail(); };
-    const t = wallet ? window.setTimeout(() => { if (!document.querySelector(".paymentWidgets button, .paymentWidgets .wpwl-apple-pay-button, .paymentWidgets .gpay-button, .paymentWidgets [class*='google'], .paymentWidgets [class*='apple']")) walletFail(); }, 8000) : 0;
+    // Knop verschenen? ACI vervangt het formulier door een eigen container (klassen met GOOGLEPAY/APPLEPAY in hoofdletters),
+    // dus breed zoeken en ook op onReady letten. Pas na 12 s zonder knop: foutmelding.
+    let ready = false;
+    if (wallet) { const prev = w.wpwlOptions.onReady; w.wpwlOptions.onReady = (...a: any[]) => { ready = true; try { prev?.(...a); } catch { /* */ } }; }
+    const t = wallet ? window.setTimeout(() => {
+      if (ready || document.querySelector(".ck-aci .wpwl-container, .ck-aci [class*='GOOGLEPAY'], .ck-aci [class*='APPLEPAY'], .ck-aci [class*='gpay'], .ck-aci .wpwl-apple-pay-button, .paymentWidgets button")) return;
+      walletFail();
+    }, 12000) : 0;
     try { w.wpwl?.unload?.(); } catch { /* */ }
     const s = document.createElement("script");
     s.src = payW.scriptUrl; s.async = true;
