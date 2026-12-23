@@ -424,7 +424,7 @@ export default function CheckoutForm(props: {
                 </div>
                 {m === k && props.live && (payBusy || (payW && payW.method === k)) && (
                   <div className={"ck-aci ck-aci-in" + (k === "card" ? " ck-aci-card" : "")}>
-                    {payBusy && !payW && <div className="ck-aci-load">{L.loadingPayment}</div>}
+                    {payBusy && !payW && <div className="ck-aci-load" style={{ display: "flex", alignItems: "center", gap: 12 }}><span className="ck-spin" />{L.loadingPayment}</div>}
                     {payW && payW.method === k && <>
                       {payW.mode === "test" && <div className="ck-testmode">{L.testMode}</div>}
                       {payW.redirect
